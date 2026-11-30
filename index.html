@@ -456,6 +456,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-hud{position:absolute;inset:0;pointer-events:none}
 .g-hud[hidden]{display:none}
 .g-timer{position:absolute;top:14px;left:50%;transform:translateX(-50%);min-width:150px;text-align:center;padding:8px 18px 10px;border-radius:16px;background:rgba(6,18,31,.78);border:1px solid rgba(255,255,255,.14);font-family:var(--font-mono);font-weight:700;font-size:1.7rem;letter-spacing:.03em}
+.g-timer.boost{border-color:#ffd45e;box-shadow:0 0 22px rgba(255,212,94,.55)}
 .g-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
 .g-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd0e0,#ffd45e);border-radius:6px}
 .g-top{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:auto}
@@ -485,18 +486,36 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-tags{position:absolute;inset:0;pointer-events:none}
 .g-tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:700;color:#10202e;white-space:nowrap}
 /* podium */
-.g-podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px;margin:14px 0 12px;min-height:190px}
-.g-step{display:flex;flex-direction:column;align-items:center;gap:6px}
+.g-win{font-family:var(--font-display);font-size:1.9rem;font-weight:800;line-height:1.1;margin:2px 0 4px}
+.g-win span{color:var(--wc,#ffd45e)}
+.g-sub{color:#b9cfdc;font-size:.88rem;margin:0 0 4px}
+.g-podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:10px;margin:18px 0 6px;padding:0 2px}
+.g-step{display:flex;flex-direction:column;align-items:center;min-width:0;animation:gRise .5s cubic-bezier(.2,1.4,.4,1) both}
+.g-step.p1{animation-delay:.25s}.g-step.p2{animation-delay:.1s}.g-step.p3{animation-delay:0s}
+@keyframes gRise{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+.g-av{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.35rem;color:#10202e;box-shadow:0 0 0 3px var(--medal),0 6px 16px rgba(0,0,0,.35);margin-bottom:8px}
+.g-step.p1 .g-av{width:66px;height:66px;font-size:1.6rem}
+.g-crown{position:absolute;top:-20px;left:50%;transform:translateX(-50%);width:28px;height:20px;color:#ffd45e;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
 .g-step .who{font-weight:700;font-size:.92rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.g-step .t{font-family:var(--font-mono);font-size:.8rem;color:#cfe0ea}
-.g-step .blk{width:100%;border-radius:12px 12px 4px 4px;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:2rem;color:#1a1205}
-.g-step.p1 .blk{height:110px;background:linear-gradient(180deg,#ffe07a,#f0b429)}
-.g-step.p2 .blk{height:80px;background:linear-gradient(180deg,#eef3f7,#b8c4cf)}
-.g-step.p3 .blk{height:60px;background:linear-gradient(180deg,#f2b98a,#c97a43)}
-.g-step.empty{visibility:hidden}
-.g-rest{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;text-align:left}
-.g-rest li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:.88rem}
+.g-step .t{font-family:var(--font-mono);font-size:.78rem;color:#cfe0ea;margin:2px 0 8px}
+.g-step .blk{width:100%;border-radius:14px 14px 6px 6px;display:grid;place-items:start center;padding-top:10px;font-family:var(--font-display);font-weight:800;font-size:2.1rem;color:rgba(16,32,46,.78);position:relative;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -6px 12px rgba(0,0,0,.18)}
+.g-step .blk::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 45%,transparent 60%);transform:translateX(-100%);animation:gShine 2.6s ease-in-out 1s infinite}
+@keyframes gShine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.g-step.p1{--medal:#ffd45e}.g-step.p2{--medal:#d7e1ea}.g-step.p3{--medal:#e3a06c}
+.g-step.p1 .blk{height:118px;background:linear-gradient(180deg,#ffe58a,#f0b429)}
+.g-step.p2 .blk{height:86px;background:linear-gradient(180deg,#f3f7fa,#aebdca)}
+.g-step.p3 .blk{height:64px;background:linear-gradient(180deg,#f6c49b,#c47a42)}
+.g-step.empty .g-av{background:rgba(255,255,255,.08);color:#6f8798;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.g-step.empty .blk{opacity:.35}
+.g-step.me .who::after{content:" (you)";color:#ffd45e;font-weight:600}
+.g-floor{height:6px;border-radius:6px;background:rgba(255,255,255,.12);margin:0 0 14px}
+.g-rest{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:5px;text-align:left}
+.g-rest li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:.9rem}
+.g-rest li .pos{width:22px;font-family:var(--font-mono);color:#9fb6c3}
+.g-rest li.me{box-shadow:inset 0 0 0 1px #ffd45e}
 .g-rest li b{margin-left:auto;font-family:var(--font-mono);font-weight:600}
+.g-rest li small{font-family:var(--font-mono);color:#9fb6c3;margin-left:6px}
+#gConfetti{position:fixed;inset:0;pointer-events:none;z-index:31}
 @media (max-width:640px){
   .play-btn{padding:5px 10px 5px 8px;font-size:.76rem}
   .g-timer{font-size:1.35rem;min-width:120px;padding:6px 14px 8px;top:10px}
@@ -797,13 +816,14 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 </div>
 
 <div id="game" hidden>
+  <canvas id="gConfetti" hidden></canvas>
   <div class="g-screen" id="gMenu" hidden>
     <div class="g-card">
       <div class="g-kicker">Mini game</div>
       <h2 class="g-title">Island Race</h2>
       <p class="g-text">Start at the buoys near the shore and sail to the finish line past the lighthouse. Pick any route through the islands, just don't hit the rocks.</p>
       <div class="g-modes">
-        <button class="g-mode" type="button" data-mode="solo"><span class="ic" style="background:#ffd45e;color:#1a1205">1</span><span><b>Time trial</b><span>Race the clock, then share your time</span></span></button>
+        <button class="g-mode" type="button" data-mode="solo"><span class="ic" style="background:#ffd45e;color:#1a1205">1</span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
         <button class="g-mode" type="button" data-mode="live"><span class="ic" style="background:#3fd0e0;color:#06222a">2+</span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
       </div>
       <p class="g-note">Nothing is saved. Names and times disappear when you close the page.</p>
@@ -850,7 +870,10 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   <div class="g-screen" id="gResults" hidden>
     <div class="g-card">
       <div class="g-kicker" id="gResKicker">Results</div>
+      <div class="g-win" id="gWin"></div>
+      <p class="g-sub" id="gSub"></p>
       <div class="g-podium" id="gPodium"></div>
+      <div class="g-floor"></div>
       <ul class="g-rest" id="gRest"></ul>
       <p class="g-text" id="gResWait" hidden style="margin:0 0 12px">Waiting for the others to finish…</p>
       <button class="g-btn go" type="button" id="gShareRes">Share results</button>
@@ -864,7 +887,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     <div class="g-thint" id="gThint" hidden><b>Touch and drag</b> in any direction to steer</div>
     <div class="g-tags" id="gTags"></div>
     <div class="g-top"><button class="g-pill" type="button" id="gExit" aria-label="Exit">✕<span class="g-lbl"> Exit</span></button><button class="g-pill" type="button" id="gRestart" aria-label="Restart">↻<span class="g-lbl"> Restart</span></button></div>
-    <div class="g-timer"><span id="gClock">0.00</span><div class="g-bar"><i id="gProg"></i></div></div>
+    <div class="g-timer" id="gTimer"><span id="gClock">0.00</span><div class="g-bar"><i id="gProg"></i></div></div>
     <canvas class="g-map" id="gMap" width="264" height="432" aria-label="Map of the course"></canvas>
     <ul class="g-standings" id="gStand"></ul>
     <div class="g-toast" id="gToast" hidden></div>
@@ -1645,7 +1668,7 @@ const clock=new THREE.Clock(); let time=0; let hornTimer=18;
 const fwd=new THREE.Vector3(), camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), tmp=new THREE.Vector3(), tmp2=new THREE.Vector3(), tmp3=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0), viewOff={x:0,y:0};
 camPos.set(0,30,80);
 function step(){
-  const dt=Math.min(clock.getDelta(),.05); time+=dt;
+  const dt=Math.min(clock.getDelta(), R.active?.1:.05); time+=dt;
   night+= (nightTarget-night)*Math.min(1,dt*1.6); applyPalette(night);
 
   /* ship steering */
@@ -1685,7 +1708,7 @@ function step(){
     if(keys['a']||keys['arrowleft']) desiredTurn=1;
     if(keys['d']||keys['arrowright']) desiredTurn=-1;
   }
-  const maxSpeed=R.active?RACE.MAX:23;
+  const maxSpeed=R.active?RACE.MAX*(R.boost>0?1.55:1):23;
   const goal=throttle*maxSpeed;
   nav.speed += (goal-nav.speed)*Math.min(1,dt*(Math.abs(goal)>Math.abs(nav.speed)?1.9:1.2));
   nav.heading += desiredTurn*dt*1.8*Math.min(1,Math.abs(nav.speed)/6+.5);
@@ -1745,7 +1768,7 @@ function step(){
     camLook.lerp(look, Math.min(1,dt*2.2));
   } else {
     const yaw=R.active?0:nav.heading+Math.PI+camYaw, pit=R.active?(innerWidth<640?.66:.7):camPitch;
-    const dist=R.active?(innerWidth<640?48:33):camDist*zoom*(innerWidth<640?1.25:1);
+    const dist=R.active?(innerWidth<640?40:33):camDist*zoom*(innerWidth<640?1.25:1);
     tmp.set(sx+Math.sin(yaw)*Math.cos(pit)*dist, 3+Math.sin(pit)*dist, sz+Math.cos(yaw)*Math.cos(pit)*dist);
     camPos.lerp(tmp, Math.min(1,dt*(R.active?3.2:(zoomBoost>0?7:1.8))));
     const ahead=R.active?(innerWidth<640?18:14):6;
@@ -1784,11 +1807,13 @@ const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
   [-85,-280,8],[-40,-285,7],[5,-278,8],[50,-284,7],[92,-280,6],
   [-62,-320,7],[-18,-324,8],[28,-318,7],[74,-322,8],
   [-95,-355,6],[-40,-352,7],[10,-358,7],[60,-352,6],
+  [-106,205,5],
   [-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
   [-96,22,6],[-20,20,8],[26,24,7],[72,18,8],
   [2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6],
   [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
   [-68,-226,6],[-24,-224,6],[20,-228,7],[64,-224,6]];
+const BOOSTS = [[-19,62],[85,176],[4,20],[-67,-190],[-19,-283],[-40,-321],[60,-50],[-60,-120]];
 const COLORS = ['#ffc94d','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ff8fc7'];
 const raceObs = [];          // [x,z,r] circles the boat cannot enter
 let raceWorld = null;        // reefs, start / finish lines, side buoys
@@ -1839,6 +1864,16 @@ function buildRaceWorld(){
   const col = new THREE.Color();
   spots.forEach((s,i) => raceBuoys.setColorAt(i, col.set(s[2])));
   raceWorld.add(raceBuoys);
+  // speed rings
+  R.rings = [];
+  const ringMat = new THREE.MeshBasicMaterial({color:0xffd45e, transparent:true, opacity:.9, depthWrite:false});
+  const chevMat = new THREE.MeshBasicMaterial({color:0xfff3c4, transparent:true, opacity:.85, depthWrite:false, side:THREE.DoubleSide});
+  for(const [x,z] of BOOSTS){
+    const g = new THREE.Group(); g.position.set(x,0,z); raceWorld.add(g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2,.38,8,36), ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = .7; g.add(ring);
+    for(let i=0;i<2;i++){ const c = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.6,0),new THREE.Vector2(0,-1.6),new THREE.Vector2(1.6,0),new THREE.Vector2(1.6,.7),new THREE.Vector2(0,-.9),new THREE.Vector2(-1.6,.7)])), chevMat); c.rotation.x = -Math.PI/2; c.position.set(0,.75,.6-i*1.8); g.add(c); }
+    R.rings.push({g, x, z, cool:0});
+  }
   raceWorld.visible = false;
 }
 const _m4 = new THREE.Matrix4();
@@ -1910,12 +1945,12 @@ function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
   G('gRestart').hidden = R.mode!=='solo';
   if(true){ G('gThint').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Touch and drag</b> in any direction to steer' : '<b>Arrow keys / WASD</b> or drag with the mouse to steer'; G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 6500); }
-  steer.x = steer.y = 0; R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
+  steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>r.cool=0); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
     if(R.phase!=='ready') return;
     if(k>0){ c.hidden=false; c.className='g-count'; c.textContent=k; beep(520,.12); k--; R.cd=setTimeout(tick,800); }
-    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>c.hidden=true,700); }
+    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; toast('Tip: sail through yellow rings for a speed boost', 2600); },700); }
   };
   clearTimeout(R.cd); tick();
 }
@@ -1936,13 +1971,15 @@ function raceControl(){
     turn = Math.max(-1, Math.min(1, d*2.2));
     if(R.phase==='go') thr = .5 + .5*mag;
   }
-  if(R.bump>0) thr *= .35;
+  if(R.bump>0) thr = 0;
+  if(R.boost>0 && R.phase==='go') thr = 1;
   return {turn, thr};
 }
 function raceAfter(dt){
   const p = ship.position;
   R.bump = Math.max(0, R.bump-dt); R.shake = Math.max(0, R.shake-dt);
   // the course has sides
+  if(R.phase==='done' && R.boost) R.boost = 0;
   if(p.x < -RACE.X+2){ p.x = -RACE.X+2; nav.speed *= .9; }
   if(p.x >  RACE.X-2){ p.x =  RACE.X-2; nav.speed *= .9; }
   if(p.z > RACE.START+14){ p.z = RACE.START+14; }
@@ -1952,7 +1989,10 @@ function raceAfter(dt){
     const dx = p.x-ox, dz = p.z-oz, d = Math.hypot(dx,dz), Rr = r+RACE.BOAT_R;
     if(d < Rr){
       p.x = ox + dx/(d||1)*Rr; p.z = oz + dz/(d||1)*Rr;
-      if(R.bump<=0 && R.phase==='go'){ nav.speed *= .25; R.bump = .6; R.shake = .35; toast('Bump!', 700); beep(140,.2); }
+      if(R.phase==='go'){
+        if(R.bump<=0){ nav.speed = -7; R.bump = .9; R.shake = .4; R.boost = 0; toast('Crash! Steer around the rocks', 1100); beep(140,.2); }
+        else if(nav.speed > 4) nav.speed = 4;   // grinding along a rock is slow
+      }
     }
   }
   if(R.phase==='go'){
@@ -1960,8 +2000,15 @@ function raceAfter(dt){
     G('gClock').textContent = fmt(R.time);
     G('gProg').style.width = Math.max(0,Math.min(100,(RACE.START-p.z)/(RACE.START-RACE.FINISH)*100))+'%';
     if(p.z <= RACE.FINISH){ finishRace(); }
+    G('gTimer').classList.toggle('boost', R.boost>0);
   }
   if(R.phase==='done'){ nav.speed *= Math.pow(.3,dt); }
+  R.boost = Math.max(0, (R.boost||0)-dt);
+  for(const r of R.rings||[]){
+    r.cool = Math.max(0, r.cool-dt);
+    r.g.position.y = waveH(r.x,r.z,time)*.8; r.g.rotation.y = 0; r.g.children[0].scale.setScalar(1+.06*Math.sin(time*6));
+    if(R.phase==='go' && r.cool<=0 && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 1.8; r.cool = 3; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
+  }
   bobRaceBuoys();
   updateGhosts(dt);
   Net.tick(dt);
@@ -1976,7 +2023,7 @@ function finishRace(){
     const prev = R.best; if(R.best==null || t<R.best) R.best = t;
     G('gDoneTime').textContent = fmt(t)+' s';
     G('gDoneNote').textContent = prev==null ? 'Nice sailing. Can a friend beat it?' : (t<prev ? `New best this visit, ${(prev-t).toFixed(2)} s faster.` : `Your best this visit: ${fmt(R.best)} s`);
-    setTimeout(() => { if(R.mode==='solo' && R.phase==='done') show('gDone'); }, 1500);
+    setTimeout(() => { if(R.mode==='solo' && R.phase==='done'){ show('gDone'); confetti(); } }, 1500);
   } else {
     Net.finished(t);
   }
@@ -1995,6 +2042,7 @@ function drawMap(){
   mapX.fillStyle = 'rgba(31,176,198,.18)'; mapX.fillRect(X(-RACE.X), Z(RACE.FINISH-14), RACE.X*2*s, (RACE.START-RACE.FINISH+28)*s);
   mapX.fillStyle = '#fff'; mapX.fillRect(X(-RACE.X), Z(RACE.START)-1.5, RACE.X*2*s, 3);
   for(let x=-RACE.X, i=0; x<RACE.X; x+=8, i++){ mapX.fillStyle = i%2 ? '#111' : '#ffd45e'; mapX.fillRect(X(x), Z(RACE.FINISH)-2, 8*s, 4); }
+  for(const [x,z] of BOOSTS){ mapX.beginPath(); mapX.arc(X(x),Z(z),3.5,0,Math.PI*2); mapX.strokeStyle='#ffd45e'; mapX.lineWidth=2; mapX.stroke(); }
   for(const [x,z,r] of raceObs){ mapX.beginPath(); mapX.arc(X(x),Z(z),Math.max(2,r*s),0,Math.PI*2); mapX.fillStyle = r>8 ? '#e9cf98' : '#8a929a'; mapX.fill(); }
   const dot = (x,z,h,c,me) => { mapX.save(); mapX.translate(X(x),Z(z)); mapX.rotate(-h+Math.PI); mapX.beginPath(); mapX.moveTo(0,-7); mapX.lineTo(5,6); mapX.lineTo(-5,6); mapX.closePath(); mapX.fillStyle=c; mapX.fill(); if(me){ mapX.lineWidth=2; mapX.strokeStyle='#fff'; mapX.stroke(); } mapX.restore(); };
   ghosts.forEach(g => dot(g.x,g.z,g.h,g.color,false));
@@ -2078,29 +2126,55 @@ G('gShareRes').addEventListener('click', e => {
   shareText('Island Race results\n'+lines.join('\n')+'\n', SITE+'#race', e.currentTarget);
 });
 
+const CROWN = '<svg class="g-crown" viewBox="0 0 28 20" fill="currentColor" aria-hidden="true"><path d="M2 6l6 5 6-9 6 9 6-5-2 13H4z"/></svg>';
+function ordinal(n){ return n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th'); }
 function renderResults(list, final){
+  const wasHidden = G('gResults').hidden;
   show('gResults'); Net.lastResults = list;
+  const fin = list.filter(r => r.time!=null), me = Net.me;
   G('gResKicker').textContent = final ? 'Final results' : 'Results so far';
+  const w = fin[0], win = G('gWin'); win.innerHTML = '';
+  if(w){ const sp = document.createElement('span'); sp.textContent = w.id===me ? 'You' : w.name; win.style.setProperty('--wc', COLORS[w.color]); win.append(sp, document.createTextNode(w.id===me ? ' win!' : ' wins!')); }
+  else win.textContent = 'Racing…';
+  const mine = list.findIndex(r => r.id===me), myRes = list[mine];
+  G('gSub').textContent = myRes && myRes.time!=null ? `You finished ${ordinal(fin.indexOf(myRes)+1)} of ${list.length} · ${fmt(myRes.time)} s` : `${list.length} boats · Island Race`;
   const pod = G('gPodium'); pod.innerHTML = '';
-  const fin = list.filter(r => r.time!=null);
   for(const place of [2,1,3]){
-    const r = fin[place-1]; const d = document.createElement('div'); d.className = 'g-step p'+place+(r?'':' empty');
-    const who = document.createElement('div'); who.className='who'; who.textContent = r ? r.name : '-';
+    const r = fin[place-1]; const d = document.createElement('div'); d.className = 'g-step p'+place+(r?'':' empty')+(r&&r.id===me?' me':'');
+    const av = document.createElement('div'); av.className='g-av'; av.textContent = r ? (r.name[0]||'?').toUpperCase() : '?'; if(r) av.style.background = COLORS[r.color];
+    if(place===1 && r) av.insertAdjacentHTML('beforeend', CROWN);
+    const who = document.createElement('div'); who.className='who'; who.textContent = r ? r.name : (final ? '—' : '…');
     const t = document.createElement('div'); t.className='t'; t.textContent = r ? fmt(r.time)+' s' : '';
     const b = document.createElement('div'); b.className='blk'; b.textContent = place;
-    if(r){ who.style.color = COLORS[r.color]; }
-    d.append(who,t,b); pod.appendChild(d);
+    d.append(av,who,t,b); pod.appendChild(d);
   }
   const rest = G('gRest'); rest.innerHTML = '';
   const top = fin.slice(0,3);
   list.filter(r => !top.includes(r)).forEach(r => {
-    const li = document.createElement('li'); const dt = document.createElement('span'); dt.className='g-dot'; dt.style.background=COLORS[r.color];
-    const n = document.createElement('span'); n.textContent = (r.time!=null ? (fin.indexOf(r)+1)+'. ' : '')+r.name;
+    const li = document.createElement('li'); if(r.id===me) li.className='me';
+    const pos = document.createElement('span'); pos.className='pos'; pos.textContent = r.time!=null ? fin.indexOf(r)+1 : '–';
+    const dt = document.createElement('span'); dt.className='g-dot'; dt.style.background=COLORS[r.color];
+    const n = document.createElement('span'); n.textContent = r.name + (r.id===me ? ' (you)' : '');
     const b = document.createElement('b'); b.textContent = r.time!=null ? fmt(r.time)+' s' : (final ? 'DNF' : 'sailing…');
-    li.append(dt,n,b); rest.appendChild(li);
+    li.append(pos,dt,n,b);
+    if(r.time!=null && w){ const sm=document.createElement('small'); sm.textContent='+'+(r.time-w.time).toFixed(2); li.appendChild(sm); }
+    rest.appendChild(li);
   });
   G('gResWait').hidden = final;
   G('gResAgain').hidden = !(final && Net.isHost);
+  if(final && wasHidden !== false) confetti(); else if(final && !R.confettiDone) confetti();
+  R.confettiDone = final;
+}
+/* a short burst of confetti in the players' colours */
+function confetti(colors){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = G('gConfetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; c.hidden = false;
+  const cols = colors || ['#ffd45e','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ffffff'];
+  const ps = Array.from({length:140}, () => ({x:innerWidth/2+(Math.random()-.5)*innerWidth*.3, y:innerHeight*.35, vx:(Math.random()-.5)*12, vy:-6-Math.random()*9, r:Math.random()*6, s:4+Math.random()*5, c:cols[Math.floor(Math.random()*cols.length)], w:Math.random()*.3}));
+  let t0 = performance.now();
+  (function f(now){ const t = (now-t0)/1000; x.clearRect(0,0,c.width,c.height);
+    for(const p of ps){ p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.w; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0,1-t/2.6); x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }
+    if(t < 2.6) requestAnimationFrame(f); else { x.clearRect(0,0,c.width,c.height); c.hidden = true; } })(t0);
 }
 function renderStandings(list){
   const ul = G('gStand'); ul.innerHTML = '';
@@ -2200,7 +2274,7 @@ const Net = {
     setTimeout(() => { if(R.mode==='live' && R.phase==='done' && G('gResults').hidden) renderResults(this.lastResults||[], false); }, 1500);
   },
   results(){
-    return this.players.filter(p => p.inRace).map(({name,color,fin}) => ({name,color,time:fin})).sort((a,b) => (a.time==null)-(b.time==null) || (a.time||0)-(b.time||0));
+    return this.players.filter(p => p.inRace).map(({id,name,color,fin}) => ({id,name,color,time:fin})).sort((a,b) => (a.time==null)-(b.time==null) || (a.time||0)-(b.time||0));
   },
   checkEnd(){
     const racers = this.players.filter(p => p.inRace);
@@ -2287,7 +2361,7 @@ document.addEventListener('visibilitychange', () => {
   if(Net.isHost && !G('gLobby').hidden) setTimeout(() => Net.lobby(), 800);
 });
 window.__raceTp = (x,z) => ship.position.set(x,0,z);
-window.__race = () => ({phase:R.phase, mode:R.mode, time:R.time, x:+ship.position.x.toFixed(1), z:+ship.position.z.toFixed(1), obs:raceObs.length});
+window.__race = () => ({boost:+(R.boost||0).toFixed(2), phase:R.phase, mode:R.mode, time:R.time, x:+ship.position.x.toFixed(1), z:+ship.position.z.toFixed(1), obs:raceObs.length});
 
 function route(){
   const h=location.hash.slice(1);
