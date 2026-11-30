@@ -419,24 +419,33 @@ body.intro-on .topbar{z-index:21}
 body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .hint,body.race-on #mnav,body.race-on #intro{display:none!important}
 #game{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:var(--font-body);color:#fff}
 #game[hidden]{display:none}
-#game .g-screen{position:absolute;inset:0;display:grid;place-items:center;padding:16px;pointer-events:auto;background:radial-gradient(ellipse at 50% 40%,rgba(4,20,38,.35),rgba(4,20,38,.7))}
+#game .g-screen{position:absolute;inset:0;display:grid;place-items:center;padding:16px;pointer-events:auto;background:radial-gradient(ellipse at 50% 45%,rgba(4,30,56,.12),rgba(4,30,56,.42))}
 #game .g-screen[hidden]{display:none}
-.g-card{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#10304f,#0a1f36);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:24px 22px 20px;box-shadow:0 24px 60px rgba(0,8,20,.55);text-align:center}
+.g-card{position:relative;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:radial-gradient(120% 60% at 50% 0%,rgba(63,208,224,.35),transparent 60%),linear-gradient(165deg,#1a6fb3 0%,#0f4a86 38%,#0b2f57 100%);border:1px solid rgba(160,225,255,.35);border-radius:24px;padding:26px 22px 20px;box-shadow:0 28px 70px rgba(0,20,45,.45),inset 0 1px 0 rgba(255,255,255,.25);text-align:center}
+.g-card::before{content:"";position:absolute;left:0;right:0;top:0;height:34px;opacity:.35;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 20'%3E%3Cpath d='M0 12 Q15 2 30 12 T60 12 T90 12 T120 12' fill='none' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x 0 6px/120px 20px}
+.g-badge{width:58px;height:58px;margin:0 auto 8px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#ffd45e,#ff9f43);color:#1a1205;box-shadow:0 10px 24px rgba(255,159,67,.35);transform:rotate(-6deg)}
+.g-badge svg{width:32px;height:32px}
 .g-kicker{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;color:#ffd45e;text-transform:uppercase}
-.g-title{font-family:var(--font-display);font-size:2.1rem;line-height:1.1;margin:6px 0 8px;font-weight:700}
-.g-text{color:#cfe0ea;font-size:.95rem;line-height:1.5;margin:0 0 16px}
+.g-title{font-family:var(--font-display);font-size:2.4rem;line-height:1.05;margin:6px 0 8px;font-weight:800;text-shadow:0 3px 14px rgba(0,20,45,.45)}
+.g-text{color:#e3f1f8;font-size:.95rem;line-height:1.5;margin:0 0 16px}
 .g-modes{display:grid;gap:10px;margin:4px 0 14px}
-.g-mode{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border-radius:16px;padding:14px 16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
-.g-mode:hover{transform:translateY(-1px);border-color:#ffd45e;background:rgba(255,212,94,.1)}
-.g-mode .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;font-weight:800;font-size:1.1rem}
-.g-mode b{display:block;font-size:1.06rem}
-.g-mode span{display:block;font-size:.84rem;color:#b9cfdc;margin-top:2px}
+.g-mode{position:relative;display:flex;align-items:center;gap:14px;text-align:left;width:100%;border-radius:18px;padding:15px 44px 15px 15px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:transform .15s,border-color .15s,background .15s,box-shadow .15s}
+.g-mode::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:2.5px solid currentColor;border-top:2.5px solid currentColor;transform:translateY(-50%) rotate(45deg);opacity:.7}
+.g-mode:hover{transform:translateY(-2px);background:rgba(255,255,255,.16);box-shadow:0 10px 24px rgba(0,20,45,.3)}
+.g-mode.solo{background:linear-gradient(100deg,rgba(255,212,94,.22),rgba(255,255,255,.08))}
+.g-mode.solo:hover{border-color:#ffd45e}
+.g-mode.live{background:linear-gradient(100deg,rgba(63,208,224,.24),rgba(255,255,255,.08))}
+.g-mode.live:hover{border-color:#3fd0e0}
+.g-mode .ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;flex:none;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.g-mode .ic svg{width:26px;height:26px}
+.g-mode b{display:block;font-size:1.08rem}
+.g-mode span{display:block;font-size:.85rem;color:#d4e7f1;margin-top:2px}
 .g-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:600;font-size:1rem;cursor:pointer;width:100%}
 .g-btn:hover{border-color:#ffd45e}
 .g-btn.go{background:linear-gradient(135deg,#ffd45e,#ff9f43);border:0;color:#1a1205;font-weight:800;box-shadow:0 8px 20px rgba(255,159,67,.3)}
 .g-btn.go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .g-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.g-link{background:none;border:0;color:#b9cfdc;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:.9rem;margin-top:14px;padding:6px}
+.g-link{background:none;border:0;color:#e3f1f8;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:.9rem;margin-top:14px;padding:6px}
 .g-field{display:block;text-align:left;margin:0 0 14px}
 .g-field span{display:block;font-size:.78rem;color:#b9cfdc;margin-bottom:6px;font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
 .g-field input{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.25);color:#fff;font-size:1.05rem;padding:0 14px}
@@ -449,7 +458,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-players li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:600}
 .g-players li small{margin-left:auto;color:#b9cfdc;font-weight:500;font-size:.8rem}
 .g-dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
-.g-note{font-size:.8rem;color:#9fb6c3;margin:10px 0 0;line-height:1.45}
+.g-note{font-size:.8rem;color:#bcd3e0;margin:10px 0 0;line-height:1.45}
 .g-err{color:#ffb4a8;font-size:.9rem;margin:0 0 12px}
 .g-time{font-family:var(--font-mono);font-size:3rem;font-weight:700;color:#ffd45e;margin:4px 0 2px;letter-spacing:.02em}
 /* HUD */
@@ -819,12 +828,13 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   <canvas id="gConfetti" hidden></canvas>
   <div class="g-screen" id="gMenu" hidden>
     <div class="g-card">
+      <div class="g-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3v12H4.5L11 3zm2 2.5c3.2 2.3 5.2 5.6 5.5 9.5H13V5.5zM3 17h18l-2.2 3.2c-.3.5-.9.8-1.5.8H6.7c-.6 0-1.2-.3-1.5-.8L3 17z"/></svg></div>
       <div class="g-kicker">Mini game</div>
       <h2 class="g-title">Island Race</h2>
       <p class="g-text">Finish line is past the lighthouse. Pick any route through the islands, just don't hit the rocks.</p>
       <div class="g-modes">
-        <button class="g-mode" type="button" data-mode="solo"><span class="ic" style="background:#ffd45e;color:#1a1205">1</span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
-        <button class="g-mode" type="button" data-mode="live"><span class="ic" style="background:#3fd0e0;color:#06222a">2+</span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
+        <button class="g-mode solo" type="button" data-mode="solo"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
+        <button class="g-mode live" type="button" data-mode="live"><span class="ic" style="background:#3fd0e0;color:#06222a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.7.1 4.6 1.8 5 4.9"/></svg></span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
       </div>
       <p class="g-note">Nothing is saved. Names and times disappear when you close the page.</p>
       <button class="g-link" type="button" data-close>Back to the sea</button>
