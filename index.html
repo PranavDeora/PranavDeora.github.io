@@ -546,7 +546,10 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-card.paper .g-mode::before{content:attr(data-n);font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--rust);width:16px;flex:none}
 .g-card.paper .g-mode::after{border-color:var(--ink);opacity:.8;right:6px}
 .g-card.paper .g-mode:hover{background:var(--paper-2)}
-.g-card.paper .g-mode.solo{background:var(--paper-2);margin:0 -10px;padding-left:10px;padding-right:44px;width:calc(100% + 20px)}
+/* both rows share the same box so they line up; only the first is filled */
+.g-card.paper .g-mode{margin:0 -10px;padding-left:10px;padding-right:44px;width:calc(100% + 20px)}
+.g-card.paper .g-mode::after{right:16px}
+.g-card.paper .g-mode.solo{background:var(--paper-2)}
 .g-card.paper .g-mode.solo:hover{background:#e2d8c4}
 .g-card.paper .g-mode::after{border-width:3px;width:10px;height:10px}
 .g-card.paper .g-mode .ic{display:none}
