@@ -496,6 +496,11 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-toast.tip{display:flex;align-items:center;gap:8px;white-space:nowrap;background:rgba(6,18,31,.88);border:2px solid #ffc21a;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .g-tipring{width:14px;height:14px;border-radius:50%;border:3px solid #ffc21a;flex:none}
 .g-tags{position:absolute;inset:0;pointer-events:none}
+.g-rmark{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:rgba(6,18,31,.75);border:2px solid #ffc21a;display:grid;place-items:center}
+.g-rmark::before{content:"";width:12px;height:12px;border-radius:50%;border:3px solid #ffc21a}
+.g-rmark::after{content:"";position:absolute;top:50%;width:0;height:0;border:7px solid transparent;margin-top:-7px}
+.g-rmark.l::after{left:-13px;border-right-color:#ffc21a}
+.g-rmark.r::after{right:-13px;border-left-color:#ffc21a}
 .g-tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:700;color:#10202e;white-space:nowrap}
 /* podium */
 .g-win{font-family:var(--font-display);font-size:1.9rem;font-weight:800;line-height:1.1;margin:2px 0 4px}
@@ -1850,11 +1855,11 @@ function step(){
       camPos.lerp(tmp.set(cx, ph?4:15, RACE.FINISH+(ph?30:48)), k);
       camLook.lerp(tmp2.set(cx, ph?14:11, RACE.FINISH-10), k);
     } else {
-    const yaw=R.active?0:nav.heading+Math.PI+camYaw, pit=R.active?(innerWidth<640?.66:.7):camPitch;
-    const dist=R.active?(innerWidth<640?40:33):camDist*zoom*(innerWidth<640?1.25:1);
+    const yaw=R.active?0:nav.heading+Math.PI+camYaw, pit=R.active?(innerWidth<640?.84:.7):camPitch;
+    const dist=R.active?(innerWidth<640?50:33):camDist*zoom*(innerWidth<640?1.25:1);
     tmp.set(sx+Math.sin(yaw)*Math.cos(pit)*dist, 3+Math.sin(pit)*dist, sz+Math.cos(yaw)*Math.cos(pit)*dist);
     camPos.lerp(tmp, Math.min(1,dt*(R.active?3.2:(zoomBoost>0?7:1.8))));
-    const ahead=R.active?(innerWidth<640?18:14):6;
+    const ahead=R.active?(innerWidth<640?26:14):6;
     if(R.active) camLook.lerp(tmp.set(sx, 3.5, sz-ahead), Math.min(1,dt*3)); else camLook.lerp(tmp.set(sx+sh*ahead, 3.5, sz+ch*ahead), Math.min(1,dt*3));
     if(R.active&&R.shake>0){ camPos.x+=(Math.random()-.5)*R.shake*2; camPos.y+=(Math.random()-.5)*R.shake*1.5; }
     }
@@ -2023,6 +2028,7 @@ function enterGame(){
   try{ history.replaceState(null,'','#race'); }catch(e){}
 }
 function exitGame(){
+  camera.fov=52; camera.updateProjectionMatrix(); ringMarks.forEach(e=>e.style.display='none');
   Net.close(); clearGhosts();
   R.active = false; R.phase = 'idle'; R.mode = null;
   document.body.classList.remove('race-on'); if(raceWorld) raceWorld.visible = false;
@@ -2072,7 +2078,26 @@ function raceControl(){
   if(R.boost>0 && R.phase==='go') thr = 1;
   return {turn, thr};
 }
+// phones in portrait see a narrow strip, so widen the lens during a race
+function raceFov(){ const want = R.active && innerWidth<innerHeight ? 72 : 52; if(camera.fov!==want){ camera.fov=want; camera.updateProjectionMatrix(); } }
+// gold arrows at the screen edge point at rings that are ahead but out of view
+const ringMarks = [];
+function updateRingMarks(){
+  const tags = G('gTags'), w = innerWidth, h = innerHeight, p = ship.position;
+  (R.rings||[]).forEach((r,i) => {
+    let el = ringMarks[i]; if(!el){ el = ringMarks[i] = document.createElement('div'); el.className = 'g-rmark'; tags.appendChild(el); }
+    const dz = p.z - r.z, show = R.active && R.phase!=='idle' && !r.used && dz > -6 && dz < 150;
+    if(!show){ el.style.display = 'none'; return; }
+    tmpV.set(r.x, 1, r.z).project(camera);
+    const onScreen = tmpV.z < 1 && Math.abs(tmpV.x) < .92 && tmpV.y > -.9 && tmpV.y < .9;
+    if(onScreen){ el.style.display = 'none'; return; }
+    const left = r.x < p.x, y = Math.max(120, Math.min(h-140, (-tmpV.y*.5+.5)*h));
+    el.className = 'g-rmark ' + (left ? 'l' : 'r'); el.style.display = '';
+    el.style.transform = `translate(${left ? 8 : w-44}px, ${y}px)`;
+  });
+}
 function raceAfter(dt){
+  raceFov(); updateRingMarks();
   const p = ship.position;
   R.bump = Math.max(0, R.bump-dt); R.shake = Math.max(0, R.shake-dt);
   // the course has sides
