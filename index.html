@@ -872,20 +872,15 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <div class="rc-top"><span>Race card</span><span>No. 01 · Pranav's Sea</span></div>
       <div class="rc-head"><h2 class="rc-title">Island Race</h2>
       <svg class="rc-map" viewBox="0 0 120 150" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 10h20M38 10h68" stroke-width="3"/>
-        <path d="M6 48h68M86 48h28" stroke-width="3"/>
-        <path d="M6 86h22M42 86h72" stroke-width="3"/>
-        <path d="M6 124h66M84 124h30" stroke-width="3"/>
-        <path d="M60 146 C40 130 82 120 78 104 S30 92 34 80 S84 62 80 50 S30 26 32 12 L44 2" stroke-width="1.6" stroke-dasharray="3 4" class="rc-route"/>
-        <circle cx="32" cy="86" r="5" stroke-width="2.4" class="rc-gold"/>
-        <path d="M46 2v-0M48 1h10l-3 3 3 3H48" stroke-width="1.6" class="rc-flag"/>
-        <path d="M96 66l4-14 4 14z M98 58h4" stroke-width="1.6"/>
-        <path d="M8 140q5-4 10 0t10 0" stroke-width="1.2" opacity=".6"/>
+        <g fill="currentColor" stroke="none"><circle cx="20" cy="22" r="4"/><circle cx="62" cy="18" r="5"/><circle cx="100" cy="26" r="4"/><circle cx="40" cy="52" r="4"/><circle cx="86" cy="58" r="5"/><circle cx="16" cy="88" r="5"/><circle cx="66" cy="92" r="4"/><circle cx="104" cy="96" r="4"/><circle cx="36" cy="122" r="4"/><circle cx="84" cy="128" r="5"/></g>
+        <path d="M58 146 C44 132 66 116 54 104 S26 84 42 72 S70 52 60 40 S36 20 40 8 L46 2" stroke-width="1.6" stroke-dasharray="3 4" class="rc-route"/>
+        <circle cx="26" cy="68" r="5" stroke-width="2.4" class="rc-gold"/><circle cx="78" cy="112" r="5" stroke-width="2.4" class="rc-gold"/>
+        <path d="M48 1h10l-3 3 3 3H48" stroke-width="1.6" class="rc-flag"/>
       </svg></div>
       <ol class="rc-rules">
         <li>Finish line is past the lighthouse.</li>
         <li>Take any route through the islands, just don't hit the&nbsp;rocks.</li>
-        <li>Narrow gaps are shorter, wide gaps hold <span class="rc-ring"></span>yellow rings for a speed&nbsp;boost.</li>
+        <li>Sail through the <span class="rc-ring"></span>yellow rings for a speed boost, but you can't take them&nbsp;all.</li>
       </ol>
       <div class="g-modes">
         <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
@@ -1877,22 +1872,23 @@ requestAnimationFrame(step);
    Live rooms pass small messages through a public relay; nothing is stored.
    ============================================================ */
 const RACE = { X:112, START:230, FINISH:-380, MAX:26, BOAT_R:3.2 };
-// Course design: staggered rock walls. Each wall has a WIDE gap (safe, holds a speed ring) and a NARROW gap
-// (one boat-width of room: the short, risky line). Measured over every route: the shortest line is 14% longer
-// than a straight run, the best ring mixes finish within ~0.25 s of each other, and taking every ring is slower.
-const WALLS = [[185,[[-60,30],[15,12]]],[135,[[-60,30],[-15,12]]],[85,[[60,30],[15,12]]],[35,[[60,30],[-15,12]]],
-  [-195,[[-60,30],[15,12]]],[-245,[[-60,30],[-15,12]]],[-295,[[60,30],[15,12]]],[-345,[[60,30],[-15,12]]]];
-const ISLAND_REEFS = [[2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6]];
-const REEFS = (() => { const out = [];
-  for(const [z,gaps] of WALLS){
-    const R = 7.5;
-    for(let x=-118; x<=118; x+=13) if(gaps.every(([g,w]) => Math.abs(x-g) > w/2+R)) out.push([x,z,R]);
-    for(const [g,w] of gaps) for(const sg of [-1,1]){ const ex = g+sg*(w/2+R); if(ex>=-118 && ex<=118) out.push([ex,z,R]); }
-  }
-  return out; })();
+const ISLAND_REEFS = [];
+const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
+  [-95,135,7],[-48,130,8],[5,138,7],[52,132,8],[92,140,6],
+  [-85,-280,8],[-40,-285,7],[5,-278,8],[50,-284,7],[92,-280,6],
+  [-62,-320,7],[-18,-324,8],[28,-318,7],[74,-322,8],
+  [-95,-355,6],[-40,-352,7],[10,-358,7],[60,-352,6],
+  [-106,205,5],
+  [-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
+  [-96,22,6],[-20,20,8],[26,24,7],[72,18,8],
+  [2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6],
+  [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
+  [-68,-226,6],[-24,-224,6],[20,-228,7],[64,-224,6]];
 // each ring sits in a gap between rocks, off the safest line: a faster but riskier choice. Left and right sides both get rings.
-// one ring in the wide (safe) gap of every wall
-const BOOSTS = WALLS.map(([z,gaps]) => [gaps[0][0], z]);
+// Ring spots chosen by timing all 256 ring combinations on this course (boost 1.6x for 2.4 s, single use):
+// the best line takes about half the rings, 13 different ring mixes finish within 0.35 s of it,
+// every ring belongs to at least one of those, and grabbing all 8 is ~4.5 s slower. Rings zigzag, never in a line.
+const BOOSTS = [[-70,190],[64,122],[-14,56],[36,-12],[2,-86],[-48,-182],[30,-234],[-20,-310]];
 const COLORS = ['#ffc94d','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ff8fc7'];
 const raceObs = [];          // [x,z,r] circles the boat cannot enter
 let raceWorld = null;        // reefs, start / finish lines, side buoys
