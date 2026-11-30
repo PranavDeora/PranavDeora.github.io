@@ -862,7 +862,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <h2 class="rc-title">Island Race</h2>
       <ol class="rc-rules">
         <li>Finish line is past the lighthouse.</li>
-        <li>Pick any route through the islands, just don't hit the rocks.</li>
+        <li>Take any route through the islands, just don't hit the rocks.</li>
         <li>Sail through the <span class="rc-ring"></span>yellow rings for a speed boost.</li>
       </ol>
       <div class="g-modes">
@@ -1751,7 +1751,7 @@ function step(){
     if(keys['a']||keys['arrowleft']) desiredTurn=1;
     if(keys['d']||keys['arrowright']) desiredTurn=-1;
   }
-  const maxSpeed=R.active?RACE.MAX*(R.boost>0?1.55:1):23;
+  const maxSpeed=R.active?RACE.MAX*(R.boost>0?1.6:1):23;
   const goal=throttle*maxSpeed;
   nav.speed += (goal-nav.speed)*Math.min(1,dt*(Math.abs(goal)>Math.abs(nav.speed)?1.9:1.2));
   nav.heading += desiredTurn*dt*1.8*Math.min(1,Math.abs(nav.speed)/6+.5);
@@ -1857,7 +1857,9 @@ const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
   [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
   [-68,-226,6],[-24,-224,6],[20,-228,7],[64,-224,6]];
 // each ring sits in a gap between rocks, off the safest line: a faster but riskier choice. Left and right sides both get rings.
-const BOOSTS = [[85,176],[-19,62],[4,20],[60,-50],[-56,-124],[-67,-190],[-19,-283],[50,-321]];
+// placed by measuring every route: each ring costs ~12 units of detour (0.45 s) through a tight gap,
+// and the boost gives back ~37 units, so taking it nets ~1 s if you don't clip a rock. Rings alternate sides.
+const BOOSTS = [[6,172],[-78,74],[14,24],[-88,-40],[24,-128],[-92,-178],[38,-284],[-74,-320]];
 const COLORS = ['#ffc94d','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ff8fc7'];
 const raceObs = [];          // [x,z,r] circles the boat cannot enter
 let raceWorld = null;        // reefs, start / finish lines, side buoys
@@ -2051,7 +2053,7 @@ function raceAfter(dt){
   for(const r of R.rings||[]){
     r.cool = Math.max(0, r.cool-dt);
     r.g.position.y = waveH(r.x,r.z,time)*.8; r.g.rotation.y = 0; r.g.children[0].scale.setScalar(1+.06*Math.sin(time*6));
-    if(R.phase==='go' && r.cool<=0 && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 1.8; r.cool = 3; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
+    if(R.phase==='go' && r.cool<=0 && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 2.4; r.cool = 3; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
   }
   bobRaceBuoys();
   updateGhosts(dt);
