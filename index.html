@@ -492,6 +492,9 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-keys{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--font-mono);font-size:.74rem;color:#e9f1f4;background:rgba(6,18,31,.6);padding:6px 12px;border-radius:999px;white-space:nowrap}
 .g-toast{position:absolute;top:96px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(255,107,91,.92);font-weight:700;font-size:.9rem}
 .g-toast[hidden]{display:none}
+/* tips: dark and calm with a gold ring, so they never look like the red Crash! warning */
+.g-toast.tip{display:flex;align-items:center;gap:8px;white-space:nowrap;background:rgba(6,18,31,.88);border:2px solid #ffc21a;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.g-tipring{width:14px;height:14px;border-radius:50%;border:3px solid #ffc21a;flex:none}
 .g-tags{position:absolute;inset:0;pointer-events:none}
 .g-tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:700;color:#10202e;white-space:nowrap}
 /* podium */
@@ -2007,7 +2010,7 @@ const screens = ['gMenu','gLive','gLobby','gDone','gResults'];
 function show(id){ gEl.hidden = false; screens.forEach(s => G(s).hidden = s!==id); G('gHud').hidden = !!id; }
 function fmt(t){ if(t==null) return '—'; const m=Math.floor(t/60), s=t-m*60; return m ? `${m}:${s.toFixed(2).padStart(5,'0')}` : s.toFixed(2); }
 function cleanName(s){ return (s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,14); }
-function toast(msg, ms=1400){ const t=G('gToast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, ms); }
+function toast(msg, ms=1400, kind){ const t=G('gToast'); t.className='g-toast'+(kind?' '+kind:''); t.innerHTML=''; if(kind==='tip'){ const i=document.createElement('span'); i.className='g-tipring'; t.appendChild(i); } t.appendChild(document.createTextNode(msg)); t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, ms); }
 
 function enterGame(){
   buildRaceWorld();
@@ -2042,7 +2045,7 @@ function startCountdown(lane, n){
   const tick = () => {
     if(R.phase!=='ready') return;
     if(k>0){ c.hidden=false; c.className='g-count'; c.textContent=k; beep(520,.12); k--; R.cd=setTimeout(tick,800); }
-    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; toast('Tip: sail through yellow rings for a speed boost', 2600); },700); }
+    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; if(!R.tipShown){ R.tipShown=true; toast('Yellow rings give a speed boost', 4000, 'tip'); } },700); }
   };
   clearTimeout(R.cd); tick();
 }
