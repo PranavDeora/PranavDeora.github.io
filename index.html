@@ -1765,8 +1765,7 @@ requestAnimationFrame(step);
 /* ============================================================
    ISLAND RACE — sail from the start buoys to the finish line, any route.
    Nothing is stored: names, times and rooms live only in this open page.
-   Live rooms use PeerJS: boats talk to each other directly (WebRTC);
-   the free PeerJS service only introduces them.
+   Live rooms pass small messages through a public relay; nothing is stored.
    ============================================================ */
 const RACE = { X:112, START:110, FINISH:-250, MAX:26, BOAT_R:3.2 };
 const REEFS = [[-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
@@ -2070,147 +2069,169 @@ function renderStandings(list){
   list.forEach((r,i) => { const li=document.createElement('li'); const d=document.createElement('span'); d.className='g-dot'; d.style.background=COLORS[r.color]; li.appendChild(d); li.appendChild(document.createTextNode(`${i+1}. ${r.name}`)); ul.appendChild(li); });
 }
 
+/* Live rooms pass small messages through a public MQTT relay over a secure websocket (works on
+   phone data and office/college Wi-Fi). Nothing is retained: messages are not stored by the relay,
+   and the room exists only while the host keeps the page open. */
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const CODE_SETS = ['ABCDEFGHJKMN', 'PQRSTUVWXYZ'];   // the first letter of a room code says which relay it uses
+const CODE_REST = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const Net = {
-  peer:null, conns:new Map(), conn:null, isHost:false, code:'', me:null, players:[], lastResults:null, sendT:0, raceOn:false, firstFinish:0, endT:null,
+  cli:null, isHost:false, code:'', me:null, players:[], lastResults:null, sendT:0, raceOn:false, firstFinish:0, endT:null, lastSeen:new Map(), pingT:0,
   async lib(){
-    if(window.Peer) return window.Peer;
-    await new Promise((res,rej) => { const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
-    return window.Peer;
+    if(window.mqtt) return window.mqtt;
+    await new Promise((res,rej) => { const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    return window.mqtt;
   },
-  opts(){ return {debug:0, config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}}; },
-  newCode(){ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; },
-  async host(name){
-    let Peer; try{ Peer = await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
-    this.close(); this.isHost = true; this.code = this.newCode(); this.me = 'host';
-    this.players = [{id:'host', name, color:0, host:true, fin:null, inRace:false, x:0,z:0,h:Math.PI}];
-    const peer = this.peer = new Peer('pdvrace-'+this.code.toLowerCase(), this.opts());
-    peer.on('open', () => { R.myColor = COLORS[0]; renderLobby(this.players, true, this.code); try{ history.replaceState(null,'','#race'); }catch(e){} });
-    peer.on('error', e => { if(e.type==='unavailable-id'){ this.host(name); } else if(this.peer===peer) liveError('The live race service is not responding. Try again in a minute.'); });
-    peer.on('connection', conn => {
-      conn.on('data', d => this.hostRecv(conn, d));
-      conn.on('close', () => this.drop(conn.peer));
-      conn.on('error', () => this.drop(conn.peer));
+  rid(n){ let s=''; for(let i=0;i<n;i++) s+=CODE_REST[Math.floor(Math.random()*CODE_REST.length)]; return s; },
+  topic(code, dir){ return 'pdvrace/v1/'+code+'/'+dir; },
+  connect(url, will){
+    return new Promise((res,rej) => {
+      const c = window.mqtt.connect(url, {clientId:'pdv'+this.rid(10), clean:true, connectTimeout:8000, reconnectPeriod:2000, keepalive:20, will});
+      let done = false;
+      c.on('connect', () => { if(!done){ done = true; res(c); } });
+      c.on('error', e => { if(!done){ done = true; try{ c.end(true); }catch(_){} rej(e); } });
+      setTimeout(() => { if(!done){ done = true; try{ c.end(true); }catch(_){} rej(new Error('timeout')); } }, 9000);
     });
   },
-  hostRecv(conn, d){
-    if(!d || typeof d!=='object') return;
-    const p = this.players.find(q => q.id===conn.peer);
+  pub(dir, msg){ if(this.cli) this.cli.publish(this.topic(this.code, dir), JSON.stringify(msg), {qos:0, retain:false}); },
+  async host(name){
+    try{ await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
+    this.close(); this.isHost = true; this.me = 'host';
+    for(let b=0;b<BROKERS.length;b++){
+      const code = CODE_SETS[b][Math.floor(Math.random()*CODE_SETS[b].length)] + this.rid(4);
+      try{
+        const cli = await this.connect(BROKERS[b], {topic:this.topic(code,'down'), payload:JSON.stringify({t:'hostgone'}), qos:0, retain:false});
+        this.cli = cli; this.code = code; break;
+      }catch(e){}
+    }
+    if(!this.cli) return liveError('The live race service is not responding. Try again in a minute.');
+    this.players = [{id:'host', name, color:0, host:true, fin:null, inRace:false, x:0,z:0,h:Math.PI}];
+    this.cli.subscribe(this.topic(this.code,'up'));
+    this.cli.on('message', (t, buf) => { let d; try{ d = JSON.parse(buf.toString()); }catch(e){ return; } this.hostRecv(d); });
+    R.myColor = COLORS[0]; renderLobby(this.players, true, this.code);
+  },
+  hostRecv(d){
+    if(!d || typeof d!=='object' || typeof d.from!=='string') return;
+    const id = d.from.slice(0,16); this.lastSeen.set(id, Date.now());
+    const p = this.players.find(q => q.id===id);
     if(d.t==='hello'){
-      if(p) return;
-      if(this.players.length >= 6){ conn.send({t:'full'}); setTimeout(()=>conn.close(),300); return; }
+      if(p){ this.pub('down', {t:'welcome', to:id}); this.lobby(); return; }
+      if(this.players.length >= 6){ this.pub('down', {t:'full', to:id}); return; }
       const used = new Set(this.players.map(q=>q.color)); let c = 0; while(used.has(c)) c++;
-      this.players.push({id:conn.peer, name:cleanName(d.name)||'Sailor', color:c, fin:null, inRace:false, x:0,z:0,h:Math.PI});
-      this.conns.set(conn.peer, conn);
-      conn.send({t:'welcome', id:conn.peer, code:this.code});
-      if(this.raceOn) conn.send({t:'wait'});
+      this.players.push({id, name:cleanName(d.name)||'Sailor', color:c, fin:null, inRace:false, x:0,z:0,h:Math.PI});
+      this.pub('down', {t:'welcome', to:id});
+      if(this.raceOn) this.pub('down', {t:'wait', to:id});
       this.lobby();
     } else if(!p) return;
+    else if(d.t==='bye'){ this.drop(id); }
     else if(d.t==='pos'){ p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; }
     else if(d.t==='fin' && p.inRace && p.fin==null){ p.fin = Math.max(1, +d.time||0); this.checkEnd(); }
   },
   lobby(){
     const list = this.players.map(({id,name,color,host}) => ({id,name,color,host}));
-    this.broadcast({t:'lobby', players:list});
+    this.pub('down', {t:'lobby', players:list});
     if(!this.raceOn) renderLobby(list, true, this.code);
   },
   drop(id){
-    const i = this.players.findIndex(p => p.id===id); if(i<0) return;
-    this.players.splice(i,1); this.conns.delete(id);
+    const i = this.players.findIndex(p => p.id===id); if(i<0 || id==='host') return;
+    this.players.splice(i,1); this.lastSeen.delete(id);
     const g = ghosts.get(id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(id); }
-    this.broadcast({t:'gone', id});
+    this.pub('down', {t:'gone', id});
     if(this.raceOn) this.checkEnd(); else this.lobby();
   },
-  broadcast(m){ this.conns.forEach(c => { try{ if(c.open) c.send(m); }catch(e){} }); },
   startRace(){
     if(!this.isHost || this.players.length<2) return;
     this.raceOn = true; this.firstFinish = 0; clearTimeout(this.endT); this.lastResults = null;
     const lanes = {}; this.players.forEach((p,i) => { p.inRace=true; p.fin=null; lanes[p.id]=i; p.x=(i-(this.players.length-1)/2)*10; p.z=RACE.START+8; p.h=Math.PI; });
     const roster = this.players.map(({id,name,color}) => ({id,name,color}));
-    this.broadcast({t:'go', lanes, n:this.players.length, roster});
+    this.pub('down', {t:'go', lanes, n:this.players.length, roster});
     this.beginLocal(lanes, this.players.length, roster);
   },
   beginLocal(lanes, n, roster){
     clearGhosts();
-    roster.forEach((p,i) => { if(p.id!==this.me){ const g = makeGhost(p.id, p.name, COLORS[p.color]); g.x=g.tx=(lanes[p.id]-(n-1)/2)*10; g.z=g.tz=RACE.START+8; } else { R.myColor = COLORS[p.color]; mat.sail.color.set(COLORS[p.color]); } });
-    this.roster = roster; renderStandings(null);
+    roster.forEach(p => { if(p.id!==this.me){ const g = makeGhost(p.id, p.name, COLORS[p.color]); g.x=g.tx=(lanes[p.id]-(n-1)/2)*10; g.z=g.tz=RACE.START+8; } else { R.myColor = COLORS[p.color]; mat.sail.color.set(COLORS[p.color]); } });
+    renderStandings(null);
     startCountdown(lanes[this.me]||0, n);
   },
   finished(t){
     if(this.isHost){ const p=this.players.find(q=>q.id==='host'); if(p){ p.fin=t; this.checkEnd(); } }
-    else if(this.conn && this.conn.open){ this.conn.send({t:'fin', time:t}); }
+    else { this.pub('up', {t:'fin', from:this.me, time:t}); }
     setTimeout(() => { if(R.mode==='live' && R.phase==='done' && G('gResults').hidden) renderResults(this.lastResults||[], false); }, 1500);
   },
   results(){
-    const racers = this.players.filter(p => p.inRace);
-    return racers.map(({name,color,fin}) => ({name,color,time:fin})).sort((a,b) => (a.time==null)-(b.time==null) || (a.time||0)-(b.time||0));
+    return this.players.filter(p => p.inRace).map(({name,color,fin}) => ({name,color,time:fin})).sort((a,b) => (a.time==null)-(b.time==null) || (a.time||0)-(b.time||0));
   },
   checkEnd(){
     const racers = this.players.filter(p => p.inRace);
     const done = racers.filter(p => p.fin!=null).length;
     if(done && !this.firstFinish){ this.firstFinish = Date.now(); clearTimeout(this.endT); this.endT = setTimeout(() => this.endRace(), 60000); }
-    const all = racers.length>0 && done===racers.length;
-    if(all) return this.endRace();
-    const res = this.results(); this.broadcast({t:'res', list:res, final:false});
+    if(racers.length>0 && done===racers.length) return this.endRace();
+    const res = this.results(); this.lastResults = res; this.pub('down', {t:'res', list:res, final:false});
     if(R.phase==='done') renderResults(res, false);
   },
   endRace(){
     if(!this.raceOn) return; this.raceOn = false; clearTimeout(this.endT);
-    const res = this.results(); this.broadcast({t:'res', list:res, final:true});
-    if(R.phase!=='done'){ R.phase = 'done'; }
+    const res = this.results(); this.pub('down', {t:'res', list:res, final:true});
+    R.phase = 'done';
     renderResults(res, true);
   },
   again(){
     if(!this.isHost) return;
     this.players.forEach(p => { p.inRace=false; p.fin=null; });
-    clearGhosts(); R.phase = 'idle'; placeAtStart(0,1);
-    this.broadcast({t:'again'}); this.lobby();
+    clearGhosts(); R.phase = 'idle'; placeAtStart(0,1); mat.sail.color.set(COLORS[0]);
+    this.pub('down', {t:'again'}); this.lobby();
   },
   async join(code, name){
-    let Peer; try{ Peer = await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
-    this.close(); this.isHost = false; this.code = code;
-    const peer = this.peer = new Peer(this.opts());
-    const fail = setTimeout(() => { if(!this.me && this.peer===peer) liveError('Could not reach the room. Ask your friend to keep the page open and send the link again.'); }, 15000);
-    peer.on('error', e => { if(this.peer!==peer) return; clearTimeout(fail); liveError(e.type==='peer-unavailable' ? 'Room not found. The host may have closed the page, so ask for a new link.' : 'The live race service is not responding. Try again in a minute.'); });
-    peer.on('open', () => {
-      const conn = this.conn = peer.connect('pdvrace-'+code.toLowerCase(), {reliable:true});
-      conn.on('open', () => conn.send({t:'hello', name}));
-      conn.on('data', d => { clearTimeout(fail); this.clientRecv(d); });
-      conn.on('close', () => { if(this.conn===conn && R.mode==='live'){ this.close(); clearGhosts(); liveError('The host left, so the room has closed.'); } });
-    });
+    try{ await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
+    this.close(); this.isHost = false; this.code = code; const me = this.rid(8); this.me = me; this.welcomed = false;
+    const b = CODE_SETS[1].includes(code[0]) ? 1 : 0;
+    try{ this.cli = await this.connect(BROKERS[b], {topic:this.topic(code,'up'), payload:JSON.stringify({t:'bye', from:me}), qos:0, retain:false}); }
+    catch(e){ return liveError('The live race service is not responding. Try again in a minute.'); }
+    const cli = this.cli;
+    cli.subscribe(this.topic(code,'down'), () => this.pub('up', {t:'hello', from:me, name}));
+    cli.on('message', (t, buf) => { if(this.cli!==cli) return; let d; try{ d = JSON.parse(buf.toString()); }catch(e){ return; } this.clientRecv(d); });
+    clearInterval(this.pingI); this.pingI = setInterval(() => { if(this.cli===cli && this.welcomed) this.pub('up', {t:'ping', from:me}); }, 4000);
+    let tries = 0;
+    const retry = setInterval(() => { if(this.cli!==cli || this.welcomed){ clearInterval(retry); return; } if(++tries>=4){ clearInterval(retry); this.close(); liveError('Room not found. The host may have closed the page, so ask for a new link.'); return; } this.pub('up', {t:'hello', from:me, name}); }, 3000);
   },
   clientRecv(d){
     if(!d || typeof d!=='object') return;
-    if(d.t==='welcome'){ this.me = d.id; }
-    else if(d.t==='full'){ liveError('This room already has 6 boats.'); this.close(); }
-    else if(d.t==='lobby'){ this.players = d.players; if(R.phase==='idle') renderLobby(d.players, false, this.code); const me=d.players.find(p=>p.id===this.me); if(me) R.myColor = COLORS[me.color]; }
+    if(d.to && d.to!==this.me) return;
+    if(d.t==='welcome'){ this.welcomed = true; }
+    else if(d.t==='full'){ this.close(); liveError('This room already has 6 boats.'); }
+    else if(d.t==='hostgone'){ if(R.mode==='live'){ this.close(); clearGhosts(); liveError('The host left, so the room has closed.'); } }
+    else if(!this.welcomed) return;
+    else if(d.t==='lobby'){ this.players = d.players; const me=d.players.find(p=>p.id===this.me); if(me) R.myColor = COLORS[me.color]; if(R.phase==='idle') renderLobby(d.players, false, this.code); }
     else if(d.t==='wait'){ show('gLobby'); G('gWait').hidden=false; G('gWait').textContent='A race is on. You will join the next one.'; }
-    else if(d.t==='go'){ this.lastResults = null; this.beginLocal(d.lanes, d.n, d.roster); }
+    else if(d.t==='go'){ if(!d.roster.some(p=>p.id===this.me)) return; this.lastResults = null; this.beginLocal(d.lanes, d.n, d.roster); }
     else if(d.t==='pp'){ for(const [id,x,z,h] of d.l){ if(id===this.me) continue; const g = ghosts.get(id); if(g){ g.tx=x; g.tz=z; g.th=h; } } if(d.s) renderStandings(d.s); }
-    else if(d.t==='res'){ if(R.phase==='done' || d.final) { if(d.final) R.phase='done'; renderResults(d.list, d.final); } else this.lastResults = d.list; }
+    else if(d.t==='res'){ this.lastResults = d.list; if(R.phase==='done' || d.final){ R.phase='done'; renderResults(d.list, d.final); } }
     else if(d.t==='gone'){ const g = ghosts.get(d.id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(d.id); } }
-    else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; renderLobby(this.players, false, this.code); }
+    else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; G('gWait').textContent='Waiting for the host to start the race…'; renderLobby(this.players, false, this.code); }
   },
   tick(dt){
-    if(R.mode!=='live' || !this.peer) return;
-    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .1;
+    if(R.mode!=='live' || !this.cli) return;
+    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .12;
     const p = ship.position;
     if(this.isHost){
       const h = this.players.find(q => q.id==='host'); if(h){ h.x=p.x; h.z=p.z; h.h=nav.heading; }
+      // boats that went silent (closed the page, lost signal) leave the room
+      const now = Date.now(); for(const q of [...this.players]){ if(q.id!=='host' && now-(this.lastSeen.get(q.id)||now) > 20000) this.drop(q.id); }
       if(!this.raceOn) return;
-      const l = this.players.filter(q=>q.inRace).map(q => [q.id, +q.x.toFixed(2), +q.z.toFixed(2), +q.h.toFixed(3)]);
-      // standings: finished first by time, then by how far along the course
-      const s = this.players.filter(q=>q.inRace).sort((a,b) => (a.fin==null)-(b.fin==null) || (a.fin!=null ? a.fin-b.fin : a.z-b.z)).map(({name,color}) => ({name,color}));
-      this.broadcast({t:'pp', l, s});
+      const racing = this.players.filter(q=>q.inRace);
+      const l = racing.map(q => [q.id, +q.x.toFixed(1), +q.z.toFixed(1), +q.h.toFixed(2)]);
+      const s = racing.slice().sort((a,b) => (a.fin==null)-(b.fin==null) || (a.fin!=null ? a.fin-b.fin : a.z-b.z)).map(({name,color}) => ({name,color}));
+      this.pub('down', {t:'pp', l, s});
       for(const [id,x,z,hh] of l){ if(id==='host') continue; const g = ghosts.get(id); if(g){ g.tx=x; g.tz=z; g.th=hh; } }
       renderStandings(s);
-    } else if(this.conn && this.conn.open && (R.phase==='ready' || R.phase==='go' || R.phase==='done')){
-      this.conn.send({t:'pos', x:+p.x.toFixed(2), z:+p.z.toFixed(2), h:+nav.heading.toFixed(3)});
+    } else if(this.welcomed){
+      if(R.phase==='ready' || R.phase==='go' || R.phase==='done') this.pub('up', {t:'pos', from:this.me, x:+p.x.toFixed(1), z:+p.z.toFixed(1), h:+nav.heading.toFixed(2)});
     }
   },
   close(){
-    clearTimeout(this.endT); this.raceOn = false;
-    try{ if(this.peer) this.peer.destroy(); }catch(e){}
-    this.peer = null; this.conn = null; this.conns = new Map(); this.players = []; this.me = null; this.lastResults = null;
+    clearTimeout(this.endT); clearInterval(this.pingI); this.raceOn = false;
+    if(this.cli){ try{ if(this.isHost) this.pub('down', {t:'hostgone'}); else if(this.me) this.pub('up', {t:'bye', from:this.me}); }catch(e){} const c=this.cli; setTimeout(()=>{ try{ c.end(true); }catch(e){} }, 150); }
+    this.cli = null; this.players = []; this.me = null; this.lastResults = null; this.lastSeen = new Map(); this.welcomed = false;
     renderStandings(null);
   }
 };
@@ -2221,7 +2242,7 @@ window.__race = () => ({phase:R.phase, mode:R.mode, time:R.time, x:+ship.positio
 function route(){
   const h=location.hash.slice(1);
   if(h==='race'){ if(!R.active) openGameMenu(); return; }
-  const rm=h.match(/^race=([A-Za-z0-9]{5})$/); if(rm){ if(!R.active) openGameMenu(); openLive(rm[1].toUpperCase()); return; }
+  const rm=h.match(/^race=([A-Za-z0-9]{5})$/i); if(rm){ if(!R.active) openGameMenu(); openLive(rm[1].toUpperCase()); return; }
   if(h==='log'){ openText(); return; }
   if(ISLANDS[h]){ hideIntro(); sailTo(h); }
 }
