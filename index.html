@@ -2131,7 +2131,7 @@ function raceAfter(dt){
     r.g.position.y = waveH(r.x,r.z,time)*.8; r.g.rotation.y = 0; r.g.children[0].scale.setScalar(1+.06*Math.sin(time*6));
     if(R.phase==='go' && !r.used && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 2.4; r.used = true; r.g.visible = false; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
   }
-  if(R.mode==='live'){ const rb = G('gRestart'), show = Net.isHost && !!Net.firstFinish && R.phase==='go'; if(rb.hidden === show) rb.hidden = !show; }
+  if(R.mode==='live'){ const rb = G('gRestart'), show = Net.isHost && R.phase==='go'; if(rb.hidden === show) rb.hidden = !show; }
   bobRaceBuoys();
   updateGhosts(dt);
   Net.tick(dt);
@@ -2181,7 +2181,7 @@ async function shareText(text, url, btn){
 const SITE = 'https://pranavdeora.github.io/';
 G('gShareTime').addEventListener('click', e => shareText(`I sailed Island Race in ${fmt(R.time)} s on Pranav Deora's website. Can you beat it?`, SITE+'#race', e.currentTarget));
 G('gAgain').addEventListener('click', () => startCountdown(0,1));
-G('gRestart').addEventListener('click', () => { if(R.mode==='solo') startCountdown(0,1); else if(Net.isHost && Net.firstFinish){ Net.endRace(); Net.again(); } });
+G('gRestart').addEventListener('click', () => { if(R.mode==='solo') startCountdown(0,1); else if(Net.isHost){ if(Net.firstFinish) Net.endRace(); else { Net.raceOn = false; clearTimeout(Net.endT); } Net.again(); } });
 gEl.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', exitGame));
 gEl.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { Net.close(); show('gMenu'); }));
 gEl.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => { Net.close(); clearGhosts(); R.mode=null; R.phase='idle'; mat.sail.color.set(0xf3eadb); placeAtStart(0,1); show('gMenu'); }));
