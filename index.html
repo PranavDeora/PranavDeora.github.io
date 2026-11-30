@@ -492,7 +492,6 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-keys{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--font-mono);font-size:.74rem;color:#e9f1f4;background:rgba(6,18,31,.6);padding:6px 12px;border-radius:999px;white-space:nowrap}
 .g-toast{position:absolute;top:96px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(255,107,91,.92);font-weight:700;font-size:.9rem}
 .g-toast[hidden]{display:none}
-.g-end{position:absolute;top:146px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(6,18,31,.85);border:2px solid #ff6b5b;font-weight:700;font-size:.9rem;white-space:nowrap}
 /* tips: dark and calm with a gold ring, so they never look like the red Crash! warning */
 .g-toast.tip{display:flex;align-items:center;gap:8px;white-space:nowrap;background:rgba(6,18,31,.88);border:2px solid #ffc21a;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .g-tipring{width:14px;height:14px;border-radius:50%;border:3px solid #ffc21a;flex:none}
@@ -957,8 +956,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <ul class="g-rest" id="gRest"></ul>
       <p class="g-text" id="gResWait" hidden style="margin:0 0 12px">Waiting for the others to finish…</p>
       <button class="g-btn go" type="button" id="gShareRes">Share results</button>
-      <p class="g-text" id="gResNote" hidden style="margin:0 0 10px;font-weight:600"></p>
-      <div class="g-row"><button class="g-btn" type="button" id="gResAgain">Race again</button><button class="g-btn" type="button" id="gRematch" hidden>Ask for a rematch</button><button class="g-btn" type="button" data-leave>Leave</button></div>
+      <div class="g-row"><button class="g-btn" type="button" id="gResAgain">Race again</button><button class="g-btn" type="button" data-leave>Leave</button></div>
     </div>
   </div>
 
@@ -972,7 +970,6 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     <canvas class="g-map" id="gMap" width="264" height="432" aria-label="Map of the course"></canvas>
     <ul class="g-standings" id="gStand"></ul>
     <div class="g-toast" id="gToast" hidden></div>
-    <div class="g-end" id="gEnd" hidden></div>
     <div class="g-count" id="gCount" hidden></div>
     <button class="g-steer l" type="button" id="gLeft" aria-label="Steer left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="g-steer r" type="button" id="gRight" aria-label="Steer right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -2051,7 +2048,7 @@ function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
   G('gRestart').hidden = R.mode!=='solo';
   if(true){ G('gThint').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Touch and drag</b> in any direction to steer' : '<b>Arrow keys / WASD</b> or drag with the mouse to steer'; G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 6500); }
-  R.endAt = 0; steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
+  steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
     if(R.phase!=='ready') return;
@@ -2134,7 +2131,7 @@ function raceAfter(dt){
     r.g.position.y = waveH(r.x,r.z,time)*.8; r.g.rotation.y = 0; r.g.children[0].scale.setScalar(1+.06*Math.sin(time*6));
     if(R.phase==='go' && !r.used && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 2.4; r.used = true; r.g.visible = false; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
   }
-  { const e = G('gEnd'); if(R.mode==='live' && R.phase==='go' && R.endAt){ const rem = Math.max(0, Math.ceil((R.endAt-performance.now())/1000)); e.textContent = `Someone finished! Race ends in ${rem} s`; e.hidden = false; } else e.hidden = true; }
+  if(R.mode==='live'){ const rb = G('gRestart'), show = Net.isHost && !!Net.firstFinish && R.phase==='go'; if(rb.hidden === show) rb.hidden = !show; }
   bobRaceBuoys();
   updateGhosts(dt);
   Net.tick(dt);
@@ -2184,7 +2181,7 @@ async function shareText(text, url, btn){
 const SITE = 'https://pranavdeora.github.io/';
 G('gShareTime').addEventListener('click', e => shareText(`I sailed Island Race in ${fmt(R.time)} s on Pranav Deora's website. Can you beat it?`, SITE+'#race', e.currentTarget));
 G('gAgain').addEventListener('click', () => startCountdown(0,1));
-G('gRestart').addEventListener('click', () => { if(R.mode==='solo') startCountdown(0,1); });
+G('gRestart').addEventListener('click', () => { if(R.mode==='solo') startCountdown(0,1); else if(Net.isHost && Net.firstFinish){ Net.endRace(); Net.again(); } });
 gEl.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', exitGame));
 gEl.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { Net.close(); show('gMenu'); }));
 gEl.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => { Net.close(); clearGhosts(); R.mode=null; R.phase='idle'; mat.sail.color.set(0xf3eadb); placeAtStart(0,1); show('gMenu'); }));
@@ -2248,7 +2245,6 @@ function renderLobby(players, isHost, code){
 G('gCopy').addEventListener('click', e => shareText('Race me in Island Race on Pranav Deora\'s website:', G('gLink').value, e.currentTarget));
 G('gStart').addEventListener('click', () => Net.startRace());
 G('gResAgain').addEventListener('click', () => Net.again());
-G('gRematch').addEventListener('click', () => { if(Net.cli && Net.me){ Net.pub('up', {t:'rematch', from:Net.me}); G('gRematch').disabled = true; G('gRematch').textContent = 'Asked ✓'; } });
 G('gShareRes').addEventListener('click', e => {
   const lines = (Net.lastResults||[]).map((r,i) => `${r.time!=null ? (i+1)+'. ' : '– '}${r.name} ${r.time!=null ? fmt(r.time)+' s' : 'did not finish'}`);
   shareText('Island Race results\n'+lines.join('\n')+'\n', SITE+'#race', e.currentTarget);
@@ -2290,9 +2286,6 @@ function renderResults(list, final){
   });
   G('gResWait').hidden = final;
   G('gResAgain').hidden = !(final && Net.isHost);
-  G('gRematch').hidden = !(final && !Net.isHost);
-  if(final && !Net.isHost){ const h = (Net.players||[]).find(p=>p.host); G('gResNote').textContent = `Only ${h ? h.name : 'the host'} can start the next race.`; G('gResNote').hidden = false; G('gRematch').disabled = false; G('gRematch').textContent = 'Ask for a rematch'; }
-  else if(!final || !Net.isHost) G('gResNote').hidden = true;
   if(final && wasHidden !== false) confetti(); else if(final && !R.confettiDone) confetti();
   R.confettiDone = final;
 }
@@ -2392,7 +2385,6 @@ const Net = {
       this.lobby();
     } else if(!p) return;
     else if(d.t==='bye'){ this.drop(id); }
-    else if(d.t==='rematch'){ const n = G('gResNote'); n.textContent = `${p.name} wants a rematch. Tap Race again.`; n.hidden = false; }
     else if(d.t==='pos'){ if(id==='host') return; p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; ghostPos(d); }
     else if(d.t==='fin' && p.inRace && p.fin==null){ p.fin = Math.max(1, +d.time||0); this.checkEnd(); }
   },
@@ -2433,7 +2425,7 @@ const Net = {
   checkEnd(){
     const racers = this.players.filter(p => p.inRace);
     const done = racers.filter(p => p.fin!=null).length;
-    if(done && !this.firstFinish){ this.firstFinish = Date.now(); clearTimeout(this.endT); this.endT = setTimeout(() => this.endRace(), 20000); this.pub('down', {t:'ending', s:20}); R.endAt = performance.now()+20000; }
+    if(done && !this.firstFinish){ this.firstFinish = Date.now(); clearTimeout(this.endT); this.endT = setTimeout(() => this.endRace(), 60000); }
     if(racers.length>0 && done===racers.length) return this.endRace();
     const res = this.results(); this.lastResults = res; this.pub('down', {t:'res', list:res, final:false});
     if(R.phase==='done') renderResults(res, false);
@@ -2446,7 +2438,6 @@ const Net = {
   },
   again(){
     if(!this.isHost) return;
-    G('gResNote').hidden = true;
     this.players.forEach(p => { p.inRace=false; p.fin=null; });
     clearGhosts(); R.phase = 'idle'; placeAtStart(0,1); mat.sail.color.set(COLORS[0]);
     this.pub('down', {t:'again'}); this.lobby();
@@ -2482,7 +2473,6 @@ const Net = {
     else if(d.t==='pos'){ if(d.from!==this.me) ghostPos(d); }
     else if(d.t==='pp'){ if(d.s) renderStandings(d.s); }
     else if(d.t==='res'){ this.lastResults = d.list; if(R.phase==='done' || d.final){ R.phase='done'; renderResults(d.list, d.final); } }
-    else if(d.t==='ending'){ R.endAt = performance.now() + (+d.s||20)*1000; }
     else if(d.t==='gone'){ const g = ghosts.get(d.id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(d.id); } }
     else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; renderLobby(this.players, false, this.code); }
   },
