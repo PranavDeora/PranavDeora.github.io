@@ -1832,6 +1832,15 @@ function step(){
     camPos.lerp(tmp3.copy(look).add(off), Math.min(1,dt*(zoomBoost>0?7:1.6)));
     camLook.lerp(look, Math.min(1,dt*2.2));
   } else {
+    if(R.active && R.phase==='done' && ship.position.z < RACE.FINISH+5){
+      // finish shot: pull back to the start side so the whole FINISH banner frames the boat
+      const k=Math.min(1,dt*1.3);
+      const ph=innerWidth<640;   // phone: low and close, banner above the result card, boat below it
+      const W=RACE.X*2+6, lx=[128,640,1152,1664].map(u=>-W/2+u/2048*W).reduce((b,x)=>Math.abs(x-sx)<Math.abs(b-sx)?x:b);   // nearest FINISH label
+      const cx=(lx+sx)/2;
+      camPos.lerp(tmp.set(cx, ph?4:15, RACE.FINISH+(ph?30:48)), k);
+      camLook.lerp(tmp2.set(cx, ph?14:11, RACE.FINISH-10), k);
+    } else {
     const yaw=R.active?0:nav.heading+Math.PI+camYaw, pit=R.active?(innerWidth<640?.66:.7):camPitch;
     const dist=R.active?(innerWidth<640?40:33):camDist*zoom*(innerWidth<640?1.25:1);
     tmp.set(sx+Math.sin(yaw)*Math.cos(pit)*dist, 3+Math.sin(pit)*dist, sz+Math.cos(yaw)*Math.cos(pit)*dist);
@@ -1839,6 +1848,7 @@ function step(){
     const ahead=R.active?(innerWidth<640?18:14):6;
     if(R.active) camLook.lerp(tmp.set(sx, 3.5, sz-ahead), Math.min(1,dt*3)); else camLook.lerp(tmp.set(sx+sh*ahead, 3.5, sz+ch*ahead), Math.min(1,dt*3));
     if(R.active&&R.shake>0){ camPos.x+=(Math.random()-.5)*R.shake*2; camPos.y+=(Math.random()-.5)*R.shake*1.5; }
+    }
     if(!dragging) camYaw*=Math.pow(.6,dt);
   }
   zoomBoost=Math.max(0,zoomBoost-dt);
