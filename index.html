@@ -829,7 +829,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <div class="g-kicker">Room code</div>
       <div class="g-code" id="gCode">-----</div>
       <div id="gHostShare">
-        <p class="g-text" style="margin-bottom:10px">Send this link to your friends. Keep this page open, the room closes when you leave.</p>
+        <p class="g-text" style="margin-bottom:10px">Send this link to your friends, then <b>come back to this page</b>. The room only works while this page is open.</p>
         <div class="g-share"><input id="gLink" readonly><button class="g-btn" type="button" id="gCopy">Copy</button></div>
       </div>
       <ul class="g-players" id="gPlayers"></ul>
@@ -2103,21 +2103,23 @@ function renderStandings(list){
 /* Live rooms pass small messages through a public MQTT relay over a secure websocket (works on
    phone data and office/college Wi-Fi). Nothing is retained: messages are not stored by the relay,
    and the room exists only while the host keeps the page open. */
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// first relay uses the normal https port (443), which phone networks and office/college Wi-Fi allow
+const BROKERS = [{url:'wss://public.cloud.shiftr.io', username:'public', password:'public'}, {url:'wss://broker.emqx.io:8084/mqtt'}];
 const CODE_SETS = ['ABCDEFGHJKMN', 'PQRSTUVWXYZ'];   // the first letter of a room code says which relay it uses
 const CODE_REST = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const Net = {
   cli:null, isHost:false, code:'', me:null, players:[], lastResults:null, sendT:0, raceOn:false, firstFinish:0, endT:null, lastSeen:new Map(), pingT:0,
   async lib(){
     if(window.mqtt) return window.mqtt;
-    await new Promise((res,rej) => { const s=document.createElement('script'); s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    const load = src => new Promise((res,rej) => { const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    try{ await load('js/mqtt.min.js'); }catch(e){ await load('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'); }
     return window.mqtt;
   },
   rid(n){ let s=''; for(let i=0;i<n;i++) s+=CODE_REST[Math.floor(Math.random()*CODE_REST.length)]; return s; },
   topic(code, dir){ return 'pdvrace/v1/'+code+'/'+dir; },
-  connect(url, will){
+  connect(b, will){
     return new Promise((res,rej) => {
-      const c = window.mqtt.connect(url, {clientId:'pdv'+this.rid(10), clean:true, connectTimeout:8000, reconnectPeriod:2000, keepalive:20, will});
+      const c = window.mqtt.connect(b.url, {clientId:'pdv'+this.rid(10), username:b.username, password:b.password, clean:true, connectTimeout:8000, reconnectPeriod:2000, keepalive:20, will});
       let done = false;
       c.on('connect', () => { if(!done){ done = true; res(c); } });
       c.on('error', e => { if(!done){ done = true; try{ c.end(true); }catch(_){} rej(e); } });
@@ -2223,7 +2225,11 @@ const Net = {
     cli.on('message', (t, buf) => { if(this.cli!==cli) return; let d; try{ d = JSON.parse(buf.toString()); }catch(e){ return; } this.clientRecv(d); });
     clearInterval(this.pingI); this.pingI = setInterval(() => { if(this.cli===cli && this.welcomed) this.pub('up', {t:'ping', from:me}); }, 4000);
     let tries = 0;
-    const retry = setInterval(() => { if(this.cli!==cli || this.welcomed){ clearInterval(retry); return; } if(++tries>=4){ clearInterval(retry); this.close(); liveError('Room not found. The host may have closed the page, so ask for a new link.'); return; } this.pub('up', {t:'hello', from:me, name}); }, 3000);
+    G('gLiveGo').textContent = 'Finding the room…';
+    const retry = setInterval(() => { if(this.cli!==cli || this.welcomed){ clearInterval(retry); return; }
+      if(++tries===3) G('gLiveGo').textContent = 'Waiting for the host… (their race page must be open)';
+      if(tries>=15){ clearInterval(retry); this.close(); liveError('Could not find the room. Ask your friend to open their race page again (the room only works while it is on screen) and send a new link if needed.'); return; }
+      this.pub('up', {t:'hello', from:me, name}); }, 3000);
   },
   clientRecv(d){
     if(!d || typeof d!=='object') return;
@@ -2266,7 +2272,12 @@ const Net = {
     renderStandings(null);
   }
 };
-addEventListener('pagehide', () => Net.close());
+addEventListener('pagehide', e => { if(!e.persisted) Net.close(); });
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState!=='visible' || !Net.cli) return;
+  if(!Net.cli.connected){ try{ Net.cli.reconnect(); }catch(e){} }
+  if(Net.isHost && !G('gLobby').hidden) setTimeout(() => Net.lobby(), 800);
+});
 window.__raceTp = (x,z) => ship.position.set(x,0,z);
 window.__race = () => ({phase:R.phase, mode:R.mode, time:R.time, x:+ship.position.x.toFixed(1), z:+ship.position.z.toFixed(1), obs:raceObs.length});
 
