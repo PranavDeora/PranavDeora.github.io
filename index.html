@@ -525,6 +525,10 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-rest li b{margin-left:auto;font-family:var(--font-mono);font-weight:600}
 .g-rest li small{font-family:var(--font-mono);color:#9fb6c3;margin-left:6px}
 #gConfetti{position:fixed;inset:0;pointer-events:none;z-index:31}
+#game [hidden]{display:none!important}
+.g-wait{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 16px;border-radius:14px;border:1px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.06);font-weight:600;font-size:.95rem}
+.g-spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#ffd45e;animation:gSpin .9s linear infinite;flex:none}
+@keyframes gSpin{to{transform:rotate(360deg)}}
 /* race card: paper and ink, like the reading view */
 .g-card.paper{--paper:#f3ede1;--paper-2:#e9e1d1;--ink:#1c2630;--ink-2:#56616b;--rule:#cfc3ad;--rust:#a3442a;--sea:#1d4a70;
   background:var(--paper);color:var(--ink);border:0;border-radius:4px;text-align:left;padding:22px 24px 18px;
@@ -917,7 +921,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       </div>
       <ul class="g-players" id="gPlayers"></ul>
       <button class="g-btn go" type="button" id="gStart" disabled>Waiting for friends…</button>
-      <p class="g-text" id="gWait" hidden style="margin:0">Waiting for the host to start the race…</p>
+      <div class="g-wait" id="gWait" hidden><span class="g-spin" aria-hidden="true"></span><span id="gWaitTxt">Waiting for the host to start the race</span></div>
       <button class="g-link" type="button" data-leave>Leave room</button>
     </div>
   </div>
@@ -2201,6 +2205,7 @@ function renderLobby(players, isHost, code){
   const ul = G('gPlayers'); ul.innerHTML = '';
   players.forEach(p => { const li=document.createElement('li'); const d=document.createElement('span'); d.className='g-dot'; d.style.background=COLORS[p.color]; li.appendChild(d); li.appendChild(document.createTextNode(p.name)); if(p.id===Net.me){ const s=document.createElement('small'); s.textContent='you'; li.appendChild(s); } else if(p.host){ const s=document.createElement('small'); s.textContent='host'; li.appendChild(s); } ul.appendChild(li); });
   const st = G('gStart'); st.hidden = !isHost; G('gWait').hidden = isHost;
+  if(!isHost){ const h = players.find(p => p.host); G('gWaitTxt').textContent = `Waiting for ${h ? h.name : 'the host'} (host) to start the race`; }
   st.disabled = players.length < 2; st.textContent = players.length < 2 ? 'Waiting for friends…' : `Start race · ${players.length} boats`;
 }
 G('gCopy').addEventListener('click', e => shareText('Race me in Island Race on Pranav Deora\'s website:', G('gLink').value, e.currentTarget));
@@ -2406,12 +2411,12 @@ const Net = {
     else if(d.t==='hostgone'){ if(R.mode==='live'){ this.close(); clearGhosts(); liveError('The host left, so the room has closed.'); } }
     else if(!this.welcomed) return;
     else if(d.t==='lobby'){ this.players = d.players; const me=d.players.find(p=>p.id===this.me); if(me) R.myColor = COLORS[me.color]; if(R.phase==='idle') renderLobby(d.players, false, this.code); }
-    else if(d.t==='wait'){ show('gLobby'); G('gWait').hidden=false; G('gWait').textContent='A race is on. You will join the next one.'; }
+    else if(d.t==='wait'){ show('gLobby'); G('gWait').hidden=false; G('gWaitTxt').textContent='A race is on. You will join the next one.'; G('gStart').hidden=true; }
     else if(d.t==='go'){ if(!d.roster.some(p=>p.id===this.me)) return; this.lastResults = null; this.beginLocal(d.lanes, d.n, d.roster); }
     else if(d.t==='pp'){ for(const [id,x,z,h] of d.l){ if(id===this.me) continue; const g = ghosts.get(id); if(g){ g.tx=x; g.tz=z; g.th=h; } } if(d.s) renderStandings(d.s); }
     else if(d.t==='res'){ this.lastResults = d.list; if(R.phase==='done' || d.final){ R.phase='done'; renderResults(d.list, d.final); } }
     else if(d.t==='gone'){ const g = ghosts.get(d.id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(d.id); } }
-    else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; G('gWait').textContent='Waiting for the host to start the race…'; renderLobby(this.players, false, this.code); }
+    else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; renderLobby(this.players, false, this.code); }
   },
   tick(dt){
     if(R.mode!=='live' || !this.cli) return;
