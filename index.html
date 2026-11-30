@@ -471,6 +471,16 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-steer svg{width:38px;height:38px}
 .g-steer.on{background:#ffd45e;color:#1a1205;border-color:#ffd45e}
 .g-steer.l{left:22px}.g-steer.r{right:22px}
+.g-touch{position:absolute;inset:0;pointer-events:none;touch-action:none}
+.g-stick{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(6,18,31,.28);pointer-events:none}
+.g-stick[hidden]{display:none}
+.g-stick::before,.g-stick::after{content:"";position:absolute;top:50%;width:0;height:0;border:8px solid transparent;margin-top:-8px}
+.g-stick::before{left:8px;border-right-color:rgba(255,255,255,.7)}
+.g-stick::after{right:8px;border-left-color:rgba(255,255,255,.7)}
+.g-stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffd45e;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.g-thint{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:rgba(6,18,31,.8);font-size:.95rem;white-space:nowrap;pointer-events:none}
+.g-thint[hidden]{display:none}
+@media (pointer:coarse){ .g-touch{pointer-events:auto} .g-steer{display:none} }
 .g-keys{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--font-mono);font-size:.74rem;color:#e9f1f4;background:rgba(6,18,31,.6);padding:6px 12px;border-radius:999px;white-space:nowrap}
 .g-toast{position:absolute;top:96px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(255,107,91,.92);font-weight:700;font-size:.9rem}
 .g-toast[hidden]{display:none}
@@ -851,6 +861,9 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   </div>
 
   <div class="g-hud" id="gHud" hidden>
+    <div class="g-touch" id="gTouch"></div>
+    <div class="g-stick" id="gStick" hidden><i></i></div>
+    <div class="g-thint" id="gThint" hidden><b>Drag left or right</b> anywhere to steer</div>
     <div class="g-tags" id="gTags"></div>
     <div class="g-top"><button class="g-pill" type="button" id="gExit" aria-label="Exit">✕<span class="g-lbl"> Exit</span></button><button class="g-pill" type="button" id="gRestart" aria-label="Restart">↻<span class="g-lbl"> Restart</span></button></div>
     <div class="g-timer"><span id="gClock">0.00</span><div class="g-bar"><i id="gProg"></i></div></div>
@@ -1892,7 +1905,8 @@ function placeAtStart(lane, n){
 function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
   G('gRestart').hidden = R.mode!=='solo';
-  R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
+  if(matchMedia('(pointer:coarse)').matches){ G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 6500); }
+  steer.a = 0; R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
     if(R.phase!=='ready') return;
@@ -1908,6 +1922,7 @@ function raceControl(){
   let turn = 0, thr = 0;
   if(keys['a']||keys['arrowleft']||steer.l) turn += 1;
   if(keys['d']||keys['arrowright']||steer.r) turn -= 1;
+  turn = Math.max(-1, Math.min(1, turn + (steer.a||0)));
   if(R.phase==='go') thr = (keys['s']||keys['arrowdown']) ? .35 : 1;
   if(R.bump>0) thr *= .35;
   return {turn, thr};
@@ -2002,6 +2017,17 @@ for(const [id,side] of [['gLeft','l'],['gRight','r']]){
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 G('playBtn').addEventListener('click', openGameMenu);
+/* phones: a floating thumbstick. Put a thumb down anywhere, slide left or right to steer;
+   the further you slide, the harder the boat turns. Nothing to aim for, so eyes stay on the race. */
+{
+  const zone = G('gTouch'), stick = G('gStick'), knob = stick.querySelector('i'); let id = null, ox = 0, oy = 0;
+  zone.addEventListener('pointerdown', e => { if(id!==null) return; id = e.pointerId; ox = e.clientX; oy = e.clientY; try{ zone.setPointerCapture(id); }catch(_){}
+    stick.style.transform = `translate(${ox}px,${oy}px)`; knob.style.transform = ''; stick.hidden = false; G('gThint').hidden = true; });
+  zone.addEventListener('pointermove', e => { if(e.pointerId!==id) return; const dx = Math.max(-56,Math.min(56,e.clientX-ox));
+    steer.a = Math.abs(dx) < 5 ? 0 : -dx/56; knob.style.transform = `translateX(${dx}px)`; });
+  const up = e => { if(e.pointerId!==id) return; id = null; steer.a = 0; stick.hidden = true; };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up); zone.addEventListener('lostpointercapture', up);
+}
 
 /* ---------- live rooms ---------- */
 function openLive(code){
