@@ -536,7 +536,9 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .rc-map{width:74px;height:92px;flex:none;margin:10px 2px -6px 0;color:var(--ink);transform:rotate(3deg)}
 .rc-map .rc-route{color:var(--rust)}.rc-map .rc-gold{color:#e0a91c}.rc-map .rc-flag{color:var(--rust)}
 .rc-rules{margin:0 0 4px;padding:0 0 14px 1.2em;font-size:1.02rem;line-height:1.45;color:var(--ink)}
-.rc-rules li{padding-left:2px;margin:2px 0}
+.rc-rules li{padding-left:2px;margin:2px 0;white-space:nowrap}
+@media (max-width:380px){.rc-rules{font-size:.95rem}}
+@media (max-width:340px){.rc-rules{font-size:.86rem}}
 .rc-rules li::marker{font-family:"IBM Plex Mono",monospace;font-size:.8em;color:var(--rust)}
 .rc-ring{display:inline-block;width:.85em;height:.85em;border:3px solid #e8b52c;border-radius:50%;vertical-align:-.1em;margin-right:5px}
 .g-card.paper .g-modes{gap:0;margin:0 0 12px;border-top:1px solid var(--ink)}
@@ -879,8 +881,8 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       </svg></div>
       <ol class="rc-rules">
         <li>Finish line is past the lighthouse.</li>
-        <li>Take any route through the islands, just don't hit the&nbsp;rocks.</li>
-        <li>Sail through the <span class="rc-ring"></span>yellow rings for a speed boost, but you can't take them&nbsp;all.</li>
+        <li>Take any route, just avoid the rocks.</li>
+        <li>Yellow <span class="rc-ring"></span>rings give a boost, pick wisely.</li>
       </ol>
       <div class="g-modes">
         <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
