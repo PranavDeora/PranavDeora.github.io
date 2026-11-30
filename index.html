@@ -525,6 +525,36 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-rest li b{margin-left:auto;font-family:var(--font-mono);font-weight:600}
 .g-rest li small{font-family:var(--font-mono);color:#9fb6c3;margin-left:6px}
 #gConfetti{position:fixed;inset:0;pointer-events:none;z-index:31}
+/* race card: paper and ink, like the reading view */
+.g-card.paper{--paper:#f3ede1;--paper-2:#e9e1d1;--ink:#1c2630;--ink-2:#56616b;--rule:#cfc3ad;--rust:#a3442a;--sea:#1d4a70;
+  background:var(--paper);color:var(--ink);border:0;border-radius:4px;text-align:left;padding:22px 24px 18px;
+  box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 40px rgba(4,26,48,.35);font-family:"Newsreader",Georgia,serif}
+.g-card.paper::before{display:none}
+.rc-top{display:flex;justify-content:space-between;gap:10px;font-family:"IBM Plex Mono",var(--font-mono),monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.rc-title{font-family:"Newsreader",Georgia,serif;font-weight:600;font-size:2.5rem;line-height:1;margin:16px 0 10px;letter-spacing:-.01em}
+.rc-rules{margin:0 0 4px;padding:0 0 14px 1.2em;font-size:1.02rem;line-height:1.45;color:var(--ink)}
+.rc-rules li{padding-left:2px;margin:2px 0}
+.rc-rules li::marker{font-family:"IBM Plex Mono",monospace;font-size:.8em;color:var(--rust)}
+.rc-ring{display:inline-block;width:.85em;height:.85em;border:3px solid #e8b52c;border-radius:50%;vertical-align:-.1em;margin-right:5px}
+.g-card.paper .g-modes{gap:0;margin:0 0 12px;border-top:1px solid var(--ink)}
+.g-card.paper .g-mode{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;color:var(--ink);padding:14px 34px 14px 0;gap:14px;transform:none;box-shadow:none}
+.g-card.paper .g-mode::before{content:attr(data-n);font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--rust);width:16px;flex:none}
+.g-card.paper .g-mode::after{border-color:var(--ink);opacity:.8;right:6px}
+.g-card.paper .g-mode:hover{background:var(--paper-2)}
+.g-card.paper .g-mode .ic{display:none}
+.g-card.paper .g-mode b{font-family:"Newsreader",Georgia,serif;font-size:1.3rem;font-weight:600;color:var(--ink)}
+.g-card.paper .g-mode span span,.g-card.paper .g-mode>span>span{color:var(--ink-2);font-family:var(--font-body);font-size:.86rem}
+.g-card.paper .g-note{color:var(--ink-2);font-style:italic;font-family:"Newsreader",Georgia,serif;font-size:.9rem;margin:0}
+.g-card.paper .g-link{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid var(--ink);padding:4px 0;margin-top:12px}
+.g-card.paper .g-link:hover{color:var(--rust);border-color:var(--rust)}
+.g-card.paper .g-kicker{font-family:"IBM Plex Mono",monospace;color:var(--rust);padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.g-card.paper .g-title{font-family:"Newsreader",Georgia,serif;font-weight:600;font-size:2rem;color:var(--ink);text-shadow:none;margin:14px 0 14px}
+.g-card.paper .g-err{color:var(--rust)}
+.g-card.paper .g-field span{color:var(--ink-2)}
+.g-card.paper .g-field input{background:#fffaf0;border:1px solid var(--ink);border-radius:2px;color:var(--ink)}
+.g-card.paper .g-field input:focus{outline:2px solid var(--sea)}
+.g-card.paper .g-btn.go{background:var(--ink);color:var(--paper);border-radius:2px;box-shadow:none;font-family:"IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.g-card.paper .g-btn.go:hover{background:var(--sea)}
 @media (max-width:640px){
   .play-btn{padding:5px 10px 5px 8px;font-size:.76rem}
   .g-timer{font-size:1.35rem;min-width:120px;padding:6px 14px 8px;top:10px}
@@ -827,22 +857,25 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 <div id="game" hidden>
   <canvas id="gConfetti" hidden></canvas>
   <div class="g-screen" id="gMenu" hidden>
-    <div class="g-card">
-      <div class="g-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3v12H4.5L11 3zm2 2.5c3.2 2.3 5.2 5.6 5.5 9.5H13V5.5zM3 17h18l-2.2 3.2c-.3.5-.9.8-1.5.8H6.7c-.6 0-1.2-.3-1.5-.8L3 17z"/></svg></div>
-      <div class="g-kicker">Mini game</div>
-      <h2 class="g-title">Island Race</h2>
-      <p class="g-text">Finish line is past the lighthouse. Pick any route through the islands, just don't hit the rocks.</p>
+    <div class="g-card paper">
+      <div class="rc-top"><span>Race card</span><span>No. 01 · Pranav's Sea</span></div>
+      <h2 class="rc-title">Island Race</h2>
+      <ol class="rc-rules">
+        <li>Finish line is past the lighthouse.</li>
+        <li>Pick any route through the islands, just don't hit the rocks.</li>
+        <li>Sail through the <span class="rc-ring"></span>yellow rings for a speed boost.</li>
+      </ol>
       <div class="g-modes">
-        <button class="g-mode solo" type="button" data-mode="solo"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
-        <button class="g-mode live" type="button" data-mode="live"><span class="ic" style="background:#3fd0e0;color:#06222a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.7.1 4.6 1.8 5 4.9"/></svg></span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
+        <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
+        <button class="g-mode live" type="button" data-mode="live" data-n="B"><span class="ic" style="background:#3fd0e0;color:#06222a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.7.1 4.6 1.8 5 4.9"/></svg></span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
       </div>
       <p class="g-note">Nothing is saved. Names and times disappear when you close the page.</p>
-      <button class="g-link" type="button" data-close>Back to the sea</button>
+      <button class="g-link" type="button" data-close>← Back to the sea</button>
     </div>
   </div>
 
   <div class="g-screen" id="gLive" hidden>
-    <div class="g-card">
+    <div class="g-card paper">
       <div class="g-kicker" id="gLiveKicker">Race friends live</div>
       <h2 class="g-title" id="gLiveTitle">Your name</h2>
       <p class="g-err" id="gLiveErr" hidden></p>
@@ -1823,7 +1856,8 @@ const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
   [2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6],
   [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
   [-68,-226,6],[-24,-224,6],[20,-228,7],[64,-224,6]];
-const BOOSTS = [[-19,62],[85,176],[4,20],[-67,-190],[-19,-283],[-40,-321],[60,-50],[-60,-120]];
+// each ring sits in a gap between rocks, off the safest line: a faster but riskier choice. Left and right sides both get rings.
+const BOOSTS = [[85,176],[-19,62],[4,20],[60,-50],[-56,-124],[-67,-190],[-19,-283],[50,-321]];
 const COLORS = ['#ffc94d','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ff8fc7'];
 const raceObs = [];          // [x,z,r] circles the boat cannot enter
 let raceWorld = null;        // reefs, start / finish lines, side buoys
@@ -1876,12 +1910,12 @@ function buildRaceWorld(){
   raceWorld.add(raceBuoys);
   // speed rings
   R.rings = [];
-  const ringMat = new THREE.MeshBasicMaterial({color:0xffd45e, transparent:true, opacity:.9, depthWrite:false});
+  const ringMat = new THREE.MeshBasicMaterial({color:0xffc21a, depthWrite:false});
   const chevMat = new THREE.MeshBasicMaterial({color:0xfff3c4, transparent:true, opacity:.85, depthWrite:false, side:THREE.DoubleSide});
   for(const [x,z] of BOOSTS){
     const g = new THREE.Group(); g.position.set(x,0,z); raceWorld.add(g);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2,.38,8,36), ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = .7; g.add(ring);
-    for(let i=0;i<2;i++){ const c = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.6,0),new THREE.Vector2(0,-1.6),new THREE.Vector2(1.6,0),new THREE.Vector2(1.6,.7),new THREE.Vector2(0,-.9),new THREE.Vector2(-1.6,.7)])), chevMat); c.rotation.x = -Math.PI/2; c.position.set(0,.75,.6-i*1.8); g.add(c); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2,.55,8,36), ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = .7; g.add(ring);
+    for(let i=0;i<2;i++){ const c = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.6,0),new THREE.Vector2(0,1.6),new THREE.Vector2(1.6,0),new THREE.Vector2(1.6,-.7),new THREE.Vector2(0,.9),new THREE.Vector2(-1.6,-.7)])), chevMat); c.rotation.x = -Math.PI/2; c.position.set(0,.75,1.2-i*1.8); g.add(c); }
     R.rings.push({g, x, z, cool:0});
   }
   raceWorld.visible = false;
