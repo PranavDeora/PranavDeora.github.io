@@ -1852,9 +1852,9 @@ function updateGhosts(dt){
     g.x += (g.tx-g.x)*k; g.z += (g.tz-g.z)*k;
     let d = g.th-g.h; d = Math.atan2(Math.sin(d),Math.cos(d)); g.h += d*k;
     g.obj.position.set(g.x, waveH(g.x,g.z,time)*.85-.35, g.z); g.obj.rotation.set(0,g.h,0);
-    tmpV.set(g.x, 17, g.z).project(camera);
+    tmpV.set(g.x, 13, g.z).project(camera);
     if(tmpV.z>1 || Math.abs(tmpV.x)>1.1 || Math.abs(tmpV.y)>1.1){ g.tag.style.display='none'; }
-    else { g.tag.style.display=''; g.tag.style.transform = `translate(${(tmpV.x*.5+.5)*w}px,${(-tmpV.y*.5+.5)*h}px) translate(-50%,-100%)`; }
+    else { g.tag.style.display=''; g.tag.style.transform = `translate(${(tmpV.x*.5+.5)*w}px,${Math.max(90,(-tmpV.y*.5+.5)*h)}px) translate(-50%,-100%)`; }
   });
 }
 
