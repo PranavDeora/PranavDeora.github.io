@@ -2244,7 +2244,7 @@ function renderLobby(players, isHost, code){
 }
 G('gCopy').addEventListener('click', e => shareText('Race me in Island Race on Pranav Deora\'s website:', G('gLink').value, e.currentTarget));
 G('gStart').addEventListener('click', () => Net.startRace());
-G('gResAgain').addEventListener('click', () => Net.again());
+G('gResAgain').addEventListener('click', () => { if(Net.raceOn) Net.endRace(); Net.again(); });
 G('gShareRes').addEventListener('click', e => {
   const lines = (Net.lastResults||[]).map((r,i) => `${r.time!=null ? (i+1)+'. ' : '– '}${r.name} ${r.time!=null ? fmt(r.time)+' s' : 'did not finish'}`);
   shareText('Island Race results\n'+lines.join('\n')+'\n', SITE+'#race', e.currentTarget);
@@ -2285,7 +2285,8 @@ function renderResults(list, final){
     rest.appendChild(li);
   });
   G('gResWait').hidden = final;
-  G('gResAgain').hidden = !(final && Net.isHost);
+  G('gResAgain').hidden = !Net.isHost;
+  G('gResAgain').textContent = final ? 'Race again' : 'Restart now';
   if(final && wasHidden !== false) confetti(); else if(final && !R.confettiDone) confetti();
   R.confettiDone = final;
 }
