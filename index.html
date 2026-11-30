@@ -2045,7 +2045,7 @@ function startCountdown(lane, n){
   const tick = () => {
     if(R.phase!=='ready') return;
     if(k>0){ c.hidden=false; c.className='g-count'; c.textContent=k; beep(520,.12); k--; R.cd=setTimeout(tick,800); }
-    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; if(!R.tipShown){ R.tipShown=true; toast('Yellow rings give a speed boost', 4000, 'tip'); } },700); }
+    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; if(!R.tipShown){ R.tipShown=true; toast('Yellow rings give a speed boost', 2200, 'tip'); } },700); }
   };
   clearTimeout(R.cd); tick();
 }
@@ -2282,8 +2282,23 @@ function renderStandings(list){
    phone data and office/college Wi-Fi). Nothing is retained: messages are not stored by the relay,
    and the room exists only while the host keeps the page open. */
 // first relay uses the normal https port (443), which phone networks and office/college Wi-Fi allow
-const BROKERS = [{url:'wss://public.cloud.shiftr.io', username:'public', password:'public'}, {url:'wss://broker.emqx.io:8084/mqtt'}];
-const CODE_SETS = ['ABCDEFGHJKMN', 'PQRSTUVWXYZ'];   // the first letter of a room code says which relay it uses
+const RELAY = 'wss://pdv-race.pranavdeora.workers.dev';   // own Cloudflare relay (servers in Indian cities); public relays below are the fallback
+const BROKERS = [RELAY ? {ws:RELAY} : null, {url:'wss://public.cloud.shiftr.io', username:'public', password:'public'}, {url:'wss://broker.emqx.io:8084/mqtt'}];
+/* a tiny client for our own relay that behaves like the MQTT client the game already uses */
+class WSRelay{
+  constructor(url, will){ this.url=url; this.will=will; this.subs=new Set(); this.h={}; this.connected=false; this.ended=false; this.open(); }
+  open(){ const ws = this.ws = new WebSocket(this.url);
+    ws.onopen = () => { this.connected = true; if(this.will) ws.send(JSON.stringify({will:{tp:this.will.topic, m:this.will.payload}})); (this.h.connect||[]).forEach(f=>f()); };
+    ws.onmessage = e => { let d; try{ d = JSON.parse(e.data); }catch(_){ return; } if(this.subs.has(d.tp)) (this.h.message||[]).forEach(f=>f(d.tp, d.m)); };
+    ws.onerror = () => (this.h.error||[]).forEach(f=>f(new Error('relay')));
+    ws.onclose = () => { this.connected = false; if(!this.ended) setTimeout(() => { if(!this.ended) this.open(); }, 1500); }; }
+  on(ev, f){ (this.h[ev] = this.h[ev] || []).push(f); return this; }
+  subscribe(t, cb){ this.subs.add(t); if(cb) setTimeout(cb, 0); }
+  publish(t, m){ if(this.ws && this.ws.readyState===1) this.ws.send(JSON.stringify({tp:t, m})); }
+  reconnect(){ if(!this.connected && this.ws && this.ws.readyState>1) this.open(); }
+  end(){ this.ended = true; try{ this.ws.close(); }catch(e){} }
+}
+const CODE_SETS = ['ABCDEFGH', 'JKMNPQRS', 'TUVWXYZ'];   // the first letter of a room code says which relay it uses
 const CODE_REST = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const Net = {
   cli:null, isHost:false, code:'', me:null, players:[], lastResults:null, sendT:0, raceOn:false, firstFinish:0, endT:null, lastSeen:new Map(), pingT:0,
@@ -2296,19 +2311,26 @@ const Net = {
   rid(n){ let s=''; for(let i=0;i<n;i++) s+=CODE_REST[Math.floor(Math.random()*CODE_REST.length)]; return s; },
   topic(code, dir){ return 'pdvrace/v1/'+code+'/'+dir; },
   connect(b, will){
-    return new Promise((res,rej) => {
+    if(b.ws) return new Promise((res,rej) => {
+      const code = will.topic.split('/')[2], c = new WSRelay(b.ws.replace(/\/$/,'')+'/room/'+code, will);
+      let done = false;
+      c.on('connect', () => { if(!done){ done = true; res(c); } });
+      setTimeout(() => { if(!done){ done = true; c.end(); rej(new Error('timeout')); } }, 6000);
+    });
+    return this.lib().then(() => new Promise((res,rej) => {
       const c = window.mqtt.connect(b.url, {clientId:'pdv'+this.rid(10), username:b.username, password:b.password, clean:true, connectTimeout:8000, reconnectPeriod:2000, keepalive:20, will});
       let done = false;
       c.on('connect', () => { if(!done){ done = true; res(c); } });
       c.on('error', e => { if(!done){ done = true; try{ c.end(true); }catch(_){} rej(e); } });
       setTimeout(() => { if(!done){ done = true; try{ c.end(true); }catch(_){} rej(new Error('timeout')); } }, 9000);
-    });
+    }));
   },
   pub(dir, msg){ if(this.cli) this.cli.publish(this.topic(this.code, dir), JSON.stringify(msg), {qos:0, retain:false}); },
   async host(name){
     try{ await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
     this.close(); this.isHost = true; this.me = 'host';
     for(let b=0;b<BROKERS.length;b++){
+      if(!BROKERS[b]) continue;
       const code = CODE_SETS[b][Math.floor(Math.random()*CODE_SETS[b].length)] + this.rid(4);
       try{
         const cli = await this.connect(BROKERS[b], {topic:this.topic(code,'down'), payload:JSON.stringify({t:'hostgone'}), qos:0, retain:false});
@@ -2395,7 +2417,7 @@ const Net = {
   async join(code, name){
     try{ await this.lib(); }catch(e){ return liveError('Could not load the live race service. Check your connection and try again.'); }
     this.close(); this.isHost = false; this.code = code; const me = this.rid(8); this.me = me; this.welcomed = false;
-    const b = CODE_SETS[1].includes(code[0]) ? 1 : 0;
+    let b = Math.max(0, CODE_SETS.findIndex(set => set.includes(code[0]))); if(!BROKERS[b]) b = 1;
     try{ this.cli = await this.connect(BROKERS[b], {topic:this.topic(code,'up'), payload:JSON.stringify({t:'bye', from:me}), qos:0, retain:false}); }
     catch(e){ return liveError('The live race service is not responding. Try again in a minute.'); }
     const cli = this.cli;
