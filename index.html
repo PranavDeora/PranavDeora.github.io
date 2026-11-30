@@ -1986,11 +1986,14 @@ function makeGhost(id, name, color){
   const g = {obj, tag, name, color, x:0, z:RACE.START+8, h:Math.PI, tx:0, tz:RACE.START+8, th:Math.PI, seen:false};
   ghosts.set(id, g); return g;
 }
+function ghostPos(d){ const g = ghosts.get(d.from); if(!g) return; g.tx=+d.x||0; g.tz=+d.z||0; g.th=+d.h||0; g.v=+d.v||0; g.t0=performance.now(); }
 function clearGhosts(){ ghosts.forEach(g => { scene.remove(g.obj); g.tag.remove(); }); ghosts.clear(); }
 function updateGhosts(dt){
-  const k = Math.min(1, dt*8), w = innerWidth, h = innerHeight;
+  const k = Math.min(1, dt*10), w = innerWidth, h = innerHeight;
   ghosts.forEach(g => {
-    g.x += (g.tx-g.x)*k; g.z += (g.tz-g.z)*k;
+    // predict where the boat is now from its last position, heading and speed (hides network delay)
+    const age = Math.min(.5, (performance.now()-(g.t0||0))/1000), px = g.tx + Math.sin(g.th)*(g.v||0)*age, pz = g.tz + Math.cos(g.th)*(g.v||0)*age;
+    g.x += (px-g.x)*k; g.z += (pz-g.z)*k;
     let d = g.th-g.h; d = Math.atan2(Math.sin(d),Math.cos(d)); g.h += d*k;
     g.obj.position.set(g.x, waveH(g.x,g.z,time)*.85-.35, g.z); g.obj.rotation.set(0,g.h,0);
     tmpV.set(g.x, 13, g.z).project(camera);
@@ -2311,7 +2314,7 @@ const Net = {
     }
     if(!this.cli) return liveError('The live race service is not responding. Try again in a minute.');
     this.players = [{id:'host', name, color:0, host:true, fin:null, inRace:false, x:0,z:0,h:Math.PI}];
-    this.cli.subscribe(this.topic(this.code,'up'));
+    this.cli.subscribe(this.topic(this.code,'up')); this.cli.subscribe(this.topic(this.code,'pos'));
     this.cli.on('message', (t, buf) => { let d; try{ d = JSON.parse(buf.toString()); }catch(e){ return; } this.hostRecv(d); });
     R.myColor = COLORS[0]; renderLobby(this.players, true, this.code);
   },
@@ -2329,7 +2332,7 @@ const Net = {
       this.lobby();
     } else if(!p) return;
     else if(d.t==='bye'){ this.drop(id); }
-    else if(d.t==='pos'){ p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; }
+    else if(d.t==='pos'){ if(id==='host') return; p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; ghostPos(d); }
     else if(d.t==='fin' && p.inRace && p.fin==null){ p.fin = Math.max(1, +d.time||0); this.checkEnd(); }
   },
   lobby(){
@@ -2393,6 +2396,7 @@ const Net = {
     try{ this.cli = await this.connect(BROKERS[b], {topic:this.topic(code,'up'), payload:JSON.stringify({t:'bye', from:me}), qos:0, retain:false}); }
     catch(e){ return liveError('The live race service is not responding. Try again in a minute.'); }
     const cli = this.cli;
+    cli.subscribe(this.topic(code,'pos'));
     cli.subscribe(this.topic(code,'down'), () => this.pub('up', {t:'hello', from:me, name}));
     cli.on('message', (t, buf) => { if(this.cli!==cli) return; let d; try{ d = JSON.parse(buf.toString()); }catch(e){ return; } this.clientRecv(d); });
     clearInterval(this.pingI); this.pingI = setInterval(() => { if(this.cli===cli && this.welcomed) this.pub('up', {t:'ping', from:me}); }, 4000);
@@ -2413,28 +2417,27 @@ const Net = {
     else if(d.t==='lobby'){ this.players = d.players; const me=d.players.find(p=>p.id===this.me); if(me) R.myColor = COLORS[me.color]; if(R.phase==='idle') renderLobby(d.players, false, this.code); }
     else if(d.t==='wait'){ show('gLobby'); G('gWait').hidden=false; G('gWaitTxt').textContent='A race is on. You will join the next one.'; G('gStart').hidden=true; }
     else if(d.t==='go'){ if(!d.roster.some(p=>p.id===this.me)) return; this.lastResults = null; this.beginLocal(d.lanes, d.n, d.roster); }
-    else if(d.t==='pp'){ for(const [id,x,z,h] of d.l){ if(id===this.me) continue; const g = ghosts.get(id); if(g){ g.tx=x; g.tz=z; g.th=h; } } if(d.s) renderStandings(d.s); }
+    else if(d.t==='pos'){ if(d.from!==this.me) ghostPos(d); }
+    else if(d.t==='pp'){ if(d.s) renderStandings(d.s); }
     else if(d.t==='res'){ this.lastResults = d.list; if(R.phase==='done' || d.final){ R.phase='done'; renderResults(d.list, d.final); } }
     else if(d.t==='gone'){ const g = ghosts.get(d.id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(d.id); } }
     else if(d.t==='again'){ clearGhosts(); R.phase='idle'; placeAtStart(0,1); this.lastResults=null; renderLobby(this.players, false, this.code); }
   },
   tick(dt){
     if(R.mode!=='live' || !this.cli) return;
-    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .12;
-    const p = ship.position;
+    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .08;
+    const p = ship.position, racing = R.phase==='ready' || R.phase==='go' || R.phase==='done';
+    if(racing && (this.isHost || this.welcomed)) this.pub('pos', {t:'pos', from:this.isHost?'host':this.me, x:+p.x.toFixed(1), z:+p.z.toFixed(1), h:+nav.heading.toFixed(2), v:+nav.speed.toFixed(1)});
     if(this.isHost){
       const h = this.players.find(q => q.id==='host'); if(h){ h.x=p.x; h.z=p.z; h.h=nav.heading; }
       // boats that went silent (closed the page, lost signal) leave the room
       const now = Date.now(); for(const q of [...this.players]){ if(q.id!=='host' && now-(this.lastSeen.get(q.id)||now) > 20000) this.drop(q.id); }
       if(!this.raceOn) return;
-      const racing = this.players.filter(q=>q.inRace);
-      const l = racing.map(q => [q.id, +q.x.toFixed(1), +q.z.toFixed(1), +q.h.toFixed(2)]);
-      const s = racing.slice().sort((a,b) => (a.fin==null)-(b.fin==null) || (a.fin!=null ? a.fin-b.fin : a.z-b.z)).map(({name,color}) => ({name,color}));
-      this.pub('down', {t:'pp', l, s});
-      for(const [id,x,z,hh] of l){ if(id==='host') continue; const g = ghosts.get(id); if(g){ g.tx=x; g.tz=z; g.th=hh; } }
-      renderStandings(s);
-    } else if(this.welcomed){
-      if(R.phase==='ready' || R.phase==='go' || R.phase==='done') this.pub('up', {t:'pos', from:this.me, x:+p.x.toFixed(1), z:+p.z.toFixed(1), h:+nav.heading.toFixed(2)});
+      this.standT = (this.standT||0) - .08; if(this.standT > 0) return; this.standT = .5;
+      const racingP = this.players.filter(q=>q.inRace);
+      const st = racingP.slice().sort((a,b) => (a.fin==null)-(b.fin==null) || (a.fin!=null ? a.fin-b.fin : a.z-b.z)).map(({name,color}) => ({name,color}));
+      this.pub('down', {t:'pp', s:st});
+      renderStandings(st);
     }
   },
   close(){
