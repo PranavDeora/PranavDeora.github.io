@@ -1694,7 +1694,7 @@ function step(){
   ship.position.x += Math.sin(nav.heading)*nav.speed*dt;
   ship.position.z += Math.cos(nav.heading)*nav.speed*dt;
   // keep inside the sea
-  ship.position.x=Math.max(-240,Math.min(240,ship.position.x)); ship.position.z=Math.max(-300,Math.min(140,ship.position.z));
+  ship.position.x=Math.max(-240,Math.min(240,ship.position.x)); ship.position.z=Math.max(R.active?-440:-300,Math.min(R.active?260:140,ship.position.z));
   if(R.active) raceAfter(dt);
 
   /* bobbing on waves */
@@ -1746,11 +1746,11 @@ function step(){
     camPos.lerp(tmp3.copy(look).add(off), Math.min(1,dt*(zoomBoost>0?7:1.6)));
     camLook.lerp(look, Math.min(1,dt*2.2));
   } else {
-    const yaw=nav.heading+Math.PI+(R.active?0:camYaw), pit=R.active?.36:camPitch;
-    const dist=R.active?(innerWidth<640?30:25):camDist*zoom*(innerWidth<640?1.25:1);
+    const yaw=nav.heading+Math.PI+(R.active?0:camYaw), pit=R.active?(innerWidth<640?.7:.58):camPitch;
+    const dist=R.active?(innerWidth<640?48:33):camDist*zoom*(innerWidth<640?1.25:1);
     tmp.set(sx+Math.sin(yaw)*Math.cos(pit)*dist, 3+Math.sin(pit)*dist, sz+Math.cos(yaw)*Math.cos(pit)*dist);
     camPos.lerp(tmp, Math.min(1,dt*(R.active?3.2:(zoomBoost>0?7:1.8))));
-    const ahead=R.active?14:6;
+    const ahead=R.active?(innerWidth<640?30:24):6;
     camLook.lerp(tmp.set(sx+sh*ahead, 3.5, sz+ch*ahead), Math.min(1,dt*3));
     if(R.active&&R.shake>0){ camPos.x+=(Math.random()-.5)*R.shake*2; camPos.y+=(Math.random()-.5)*R.shake*1.5; }
     if(!dragging) camYaw*=Math.pow(.6,dt);
@@ -1780,8 +1780,13 @@ requestAnimationFrame(step);
    Nothing is stored: names, times and rooms live only in this open page.
    Live rooms pass small messages through a public relay; nothing is stored.
    ============================================================ */
-const RACE = { X:112, START:110, FINISH:-250, MAX:26, BOAT_R:3.2 };
-const REEFS = [[-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
+const RACE = { X:112, START:230, FINISH:-380, MAX:26, BOAT_R:3.2 };
+const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
+  [-95,135,7],[-48,130,8],[5,138,7],[52,132,8],[92,140,6],
+  [-85,-280,8],[-40,-285,7],[5,-278,8],[50,-284,7],[92,-280,6],
+  [-62,-320,7],[-18,-324,8],[28,-318,7],[74,-322,8],
+  [-95,-355,6],[-40,-352,7],[10,-358,7],[60,-352,6],
+  [-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
   [-96,22,6],[-20,20,8],[26,24,7],[72,18,8],
   [2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6],
   [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
@@ -1900,7 +1905,7 @@ function openGameMenu(){ enterGame(); placeAtStart(0,1); R.phase='idle'; show('g
 function placeAtStart(lane, n){
   R.lane = lane; R.lanes = n;
   ship.position.set((lane-(n-1)/2)*10, 0, RACE.START+8); nav.heading = Math.PI; nav.speed = 0;
-  camPos.set(ship.position.x, 14, ship.position.z+26);
+  camPos.set(ship.position.x, 24, ship.position.z+30);
 }
 function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
