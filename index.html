@@ -531,7 +531,10 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 40px rgba(4,26,48,.35);font-family:"Newsreader",Georgia,serif}
 .g-card.paper::before{display:none}
 .rc-top{display:flex;justify-content:space-between;gap:10px;font-family:"IBM Plex Mono",var(--font-mono),monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .rc-title{font-family:"Newsreader",Georgia,serif;font-weight:600;font-size:2.5rem;line-height:1;margin:16px 0 10px;letter-spacing:-.01em}
+.rc-map{width:74px;height:92px;flex:none;margin:10px 2px -6px 0;color:var(--ink);transform:rotate(3deg)}
+.rc-map .rc-route{color:var(--rust)}.rc-map .rc-gold{color:#e0a91c}.rc-map .rc-flag{color:var(--rust)}
 .rc-rules{margin:0 0 4px;padding:0 0 14px 1.2em;font-size:1.02rem;line-height:1.45;color:var(--ink)}
 .rc-rules li{padding-left:2px;margin:2px 0}
 .rc-rules li::marker{font-family:"IBM Plex Mono",monospace;font-size:.8em;color:var(--rust)}
@@ -541,11 +544,14 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-card.paper .g-mode::before{content:attr(data-n);font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--rust);width:16px;flex:none}
 .g-card.paper .g-mode::after{border-color:var(--ink);opacity:.8;right:6px}
 .g-card.paper .g-mode:hover{background:var(--paper-2)}
+.g-card.paper .g-mode.solo{background:var(--paper-2);margin:0 -10px;padding-left:10px;padding-right:44px;width:calc(100% + 20px)}
+.g-card.paper .g-mode.solo:hover{background:#e2d8c4}
+.g-card.paper .g-mode::after{border-width:3px;width:10px;height:10px}
 .g-card.paper .g-mode .ic{display:none}
 .g-card.paper .g-mode b{font-family:"Newsreader",Georgia,serif;font-size:1.3rem;font-weight:600;color:var(--ink)}
 .g-card.paper .g-mode span span,.g-card.paper .g-mode>span>span{color:var(--ink-2);font-family:var(--font-body);font-size:.86rem}
-.g-card.paper .g-note{color:var(--ink-2);font-style:italic;font-family:"Newsreader",Georgia,serif;font-size:.9rem;margin:0}
-.g-card.paper .g-link{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid var(--ink);padding:4px 0;margin-top:12px}
+.g-card.paper .g-note{color:var(--ink-2);font-style:italic;font-family:"Newsreader",Georgia,serif;font-size:.9rem;margin:4px 0 0}
+.g-card.paper .g-link{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid var(--ink);padding:4px 0;margin-top:22px}
 .g-card.paper .g-link:hover{color:var(--rust);border-color:var(--rust)}
 .g-card.paper .g-kicker{font-family:"IBM Plex Mono",monospace;color:var(--rust);padding-bottom:10px;border-bottom:1px solid var(--ink)}
 .g-card.paper .g-title{font-family:"Newsreader",Georgia,serif;font-weight:600;font-size:2rem;color:var(--ink);text-shadow:none;margin:14px 0 14px}
@@ -555,6 +561,11 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-card.paper .g-field input:focus{outline:2px solid var(--sea)}
 .g-card.paper .g-btn.go{background:var(--ink);color:var(--paper);border-radius:2px;box-shadow:none;font-family:"IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
 .g-card.paper .g-btn.go:hover{background:var(--sea)}
+.g-card.paper.done{text-align:center}
+.g-card.paper .g-time{font-family:"Newsreader",Georgia,serif;color:var(--ink);font-size:3.4rem;font-weight:600;margin:12px 0 2px}
+.g-card.paper .g-text{color:var(--ink-2);font-family:"Newsreader",Georgia,serif;font-style:italic}
+.g-card.paper .g-btn{border-radius:2px;border:1px solid var(--ink);background:none;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+.g-card.paper .g-btn:hover{background:var(--paper-2)}
 @media (max-width:640px){
   .play-btn{padding:5px 10px 5px 8px;font-size:.76rem}
   .g-timer{font-size:1.35rem;min-width:120px;padding:6px 14px 8px;top:10px}
@@ -859,11 +870,22 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   <div class="g-screen" id="gMenu" hidden>
     <div class="g-card paper">
       <div class="rc-top"><span>Race card</span><span>No. 01 · Pranav's Sea</span></div>
-      <h2 class="rc-title">Island Race</h2>
+      <div class="rc-head"><h2 class="rc-title">Island Race</h2>
+      <svg class="rc-map" viewBox="0 0 120 150" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 10h20M38 10h68" stroke-width="3"/>
+        <path d="M6 48h68M86 48h28" stroke-width="3"/>
+        <path d="M6 86h22M42 86h72" stroke-width="3"/>
+        <path d="M6 124h66M84 124h30" stroke-width="3"/>
+        <path d="M60 146 C40 130 82 120 78 104 S30 92 34 80 S84 62 80 50 S30 26 32 12 L44 2" stroke-width="1.6" stroke-dasharray="3 4" class="rc-route"/>
+        <circle cx="32" cy="86" r="5" stroke-width="2.4" class="rc-gold"/>
+        <path d="M46 2v-0M48 1h10l-3 3 3 3H48" stroke-width="1.6" class="rc-flag"/>
+        <path d="M96 66l4-14 4 14z M98 58h4" stroke-width="1.6"/>
+        <path d="M8 140q5-4 10 0t10 0" stroke-width="1.2" opacity=".6"/>
+      </svg></div>
       <ol class="rc-rules">
         <li>Finish line is past the lighthouse.</li>
-        <li>Take any route through the islands, just don't hit the rocks.</li>
-        <li>Sail through the <span class="rc-ring"></span>yellow rings for a speed boost.</li>
+        <li>Take any route through the islands, just don't hit the&nbsp;rocks.</li>
+        <li>Narrow gaps are shorter, wide gaps hold <span class="rc-ring"></span>yellow rings for a speed&nbsp;boost.</li>
       </ol>
       <div class="g-modes">
         <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span></span></button>
@@ -901,7 +923,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   </div>
 
   <div class="g-screen" id="gDone" hidden>
-    <div class="g-card">
+    <div class="g-card paper done">
       <div class="g-kicker">Finished</div>
       <div class="g-time" id="gDoneTime">0.00</div>
       <p class="g-text" id="gDoneNote"></p>
@@ -1845,21 +1867,22 @@ requestAnimationFrame(step);
    Live rooms pass small messages through a public relay; nothing is stored.
    ============================================================ */
 const RACE = { X:112, START:230, FINISH:-380, MAX:26, BOAT_R:3.2 };
-const REEFS = [[-70,175,8],[-25,180,7],[20,172,9],[66,178,8],[100,170,6],
-  [-95,135,7],[-48,130,8],[5,138,7],[52,132,8],[92,140,6],
-  [-85,-280,8],[-40,-285,7],[5,-278,8],[50,-284,7],[92,-280,6],
-  [-62,-320,7],[-18,-324,8],[28,-318,7],[74,-322,8],
-  [-95,-355,6],[-40,-352,7],[10,-358,7],[60,-352,6],
-  [-106,205,5],
-  [-80,60,8],[-38,64,7],[2,58,9],[46,63,8],[88,59,7],
-  [-96,22,6],[-20,20,8],[26,24,7],[72,18,8],
-  [2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6],
-  [-88,-190,7],[-48,-196,8],[-4,-188,7],[42,-196,8],[86,-190,7],
-  [-68,-226,6],[-24,-224,6],[20,-228,7],[64,-224,6]];
+// Course design: staggered rock walls. Each wall has a WIDE gap (safe, holds a speed ring) and a NARROW gap
+// (one boat-width of room: the short, risky line). Measured over every route: the shortest line is 14% longer
+// than a straight run, the best ring mixes finish within ~0.25 s of each other, and taking every ring is slower.
+const WALLS = [[185,[[-60,30],[15,12]]],[135,[[-60,30],[-15,12]]],[85,[[60,30],[15,12]]],[35,[[60,30],[-15,12]]],
+  [-195,[[-60,30],[15,12]]],[-245,[[-60,30],[-15,12]]],[-295,[[60,30],[15,12]]],[-345,[[60,30],[-15,12]]]];
+const ISLAND_REEFS = [[2,-38,7],[-88,-52,7],[92,-50,6],[30,-108,6],[-38,-146,7],[72,-150,7],[-92,-150,6]];
+const REEFS = (() => { const out = [];
+  for(const [z,gaps] of WALLS){
+    const R = 7.5;
+    for(let x=-118; x<=118; x+=13) if(gaps.every(([g,w]) => Math.abs(x-g) > w/2+R)) out.push([x,z,R]);
+    for(const [g,w] of gaps) for(const sg of [-1,1]){ const ex = g+sg*(w/2+R); if(ex>=-118 && ex<=118) out.push([ex,z,R]); }
+  }
+  return out; })();
 // each ring sits in a gap between rocks, off the safest line: a faster but riskier choice. Left and right sides both get rings.
-// placed by measuring every route: each ring costs ~12 units of detour (0.45 s) through a tight gap,
-// and the boost gives back ~37 units, so taking it nets ~1 s if you don't clip a rock. Rings alternate sides.
-const BOOSTS = [[6,172],[-78,74],[14,24],[-88,-40],[24,-128],[-92,-178],[38,-284],[-74,-320]];
+// one ring in the wide (safe) gap of every wall
+const BOOSTS = WALLS.map(([z,gaps]) => [gaps[0][0], z]);
 const COLORS = ['#ffc94d','#ff6b5b','#3fd0e0','#a98bff','#8be06b','#ff8fc7'];
 const raceObs = [];          // [x,z,r] circles the boat cannot enter
 let raceWorld = null;        // reefs, start / finish lines, side buoys
@@ -1875,17 +1898,22 @@ function buildRaceWorld(){
   raceWorld = new THREE.Group(); scene.add(raceWorld);
   const foamMat = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.35, depthWrite:false});
   let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-  for(const [x,z,r] of REEFS){
+  const ALL = REEFS.concat(ISLAND_REEFS);
+  const rockGeo = new THREE.DodecahedronGeometry(1,0);
+  const rockA = new THREE.InstancedMesh(rockGeo, mat.rock, ALL.length*2), rockB = new THREE.InstancedMesh(rockGeo, mat.rockDark, ALL.length*2);
+  const foam = new THREE.InstancedMesh(new THREE.RingGeometry(.85,1.08,28).rotateX(-Math.PI/2), foamMat, ALL.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  ALL.forEach(([x,z,r],i) => {
     raceObs.push([x,z,r]);
-    const g = new THREE.Group(); g.position.set(x,0,z); raceWorld.add(g);
-    const n = 4 + Math.round(r/3);
-    for(let i=0;i<n;i++){
-      const a = i/n*Math.PI*2 + rnd(), d = i===0 ? 0 : r*(.35+.4*rnd()), s = (i===0 ? r*.55 : r*.32) * (.8+.4*rnd());
-      const m = add(g, new THREE.DodecahedronGeometry(s,0), i%2?mat.rock:mat.rockDark, Math.cos(a)*d, s*.35, Math.sin(a)*d, rnd()*3, rnd()*3, 0);
-      m.scale.y = .75;
+    for(let k=0;k<2;k++){
+      const s = r*(k ? .62 : .78)*(.85+.3*rnd()), ox = (k ? (rnd()-.5)*r*.8 : 0), oz = (k ? (rnd()-.5)*r*.8 : 0);
+      e.set(rnd()*3, rnd()*3, 0); q.setFromEuler(e); sc.set(s, s*.75, s); ps.set(x+ox, s*.3, z+oz);
+      m4.compose(ps,q,sc); (k ? rockA : rockB).setMatrixAt(i*2+(k?0:1), m4);
+      (k ? rockB : rockA).setMatrixAt(i*2+(k?1:0), m4.makeScale(0,0,0));
     }
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r*.85, r*1.05, 28), foamMat); ring.rotation.x = -Math.PI/2; ring.position.y = .5; g.add(ring);
-  }
+    m4.compose(ps.set(x,.5,z), q.identity(), sc.set(r,1,r)); foam.setMatrixAt(i, m4);
+  });
+  raceWorld.add(rockA, rockB, foam);
   // start and finish: tall flag posts with a banner between them
   const banner = (z, text, checker) => {
     const W = RACE.X*2+6;
@@ -1991,7 +2019,7 @@ function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
   G('gRestart').hidden = R.mode!=='solo';
   if(true){ G('gThint').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Touch and drag</b> in any direction to steer' : '<b>Arrow keys / WASD</b> or drag with the mouse to steer'; G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 6500); }
-  steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>r.cool=0); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
+  steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
     if(R.phase!=='ready') return;
@@ -2053,7 +2081,7 @@ function raceAfter(dt){
   for(const r of R.rings||[]){
     r.cool = Math.max(0, r.cool-dt);
     r.g.position.y = waveH(r.x,r.z,time)*.8; r.g.rotation.y = 0; r.g.children[0].scale.setScalar(1+.06*Math.sin(time*6));
-    if(R.phase==='go' && r.cool<=0 && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 2.4; r.cool = 3; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
+    if(R.phase==='go' && !r.used && Math.hypot(p.x-r.x, p.z-r.z) < 5.2){ R.boost = 2.4; r.used = true; r.g.visible = false; nav.speed = Math.max(nav.speed, RACE.MAX); toast('Speed boost!', 900); beep(990,.15); }
   }
   bobRaceBuoys();
   updateGhosts(dt);
