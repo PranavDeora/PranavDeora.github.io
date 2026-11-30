@@ -74,8 +74,8 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-html{background:#2f6fae}
-body{background:linear-gradient(180deg,#2f6fae 0%,#9cc4dc 52%,#bcd8e6 58%,#1d7891 64%,#0b3a5a 100%) fixed;color:var(--foam);font-family:var(--font-body);font-size:16px;line-height:1.55;overflow:hidden;-webkit-font-smoothing:antialiased}
+html{background:#1c78d4}
+body{background:linear-gradient(180deg,#6fb4e6 0%,#a8dcf3 14%,#b6e2f5 17%,#2fb3c8 19%,#0a5f96 100%) fixed;color:var(--foam);font-family:var(--font-body);font-size:16px;line-height:1.55;overflow:hidden;-webkit-font-smoothing:antialiased}
 a{color:var(--beam);text-underline-offset:3px}
 a:hover{color:#ffe0a6}
 button{font:inherit;color:inherit}
@@ -122,7 +122,7 @@ h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;text-w
 .label.contact::before{background:var(--signal);box-shadow:0 0 8px var(--signal)}
 
 /* ---------- intro ---------- */
-#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse 60% 55% at 50% 48%,rgba(6,18,31,.5),rgba(6,18,31,.18) 70%,rgba(6,18,31,.05));transition:opacity .8s ease}
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse 42% 48% at 50% 50%,rgba(6,24,44,.42),rgba(6,24,44,.12) 65%,rgba(6,24,44,0));transition:opacity .8s ease}
 #intro.gone{opacity:0;pointer-events:none}
 .intro-card{max-width:560px;width:100%;text-align:left;display:flex;flex-direction:column;gap:18px;text-shadow:0 1px 12px rgba(2,8,16,.9),0 1px 3px rgba(2,8,16,.8)}
 .intro-card .mono{color:var(--beam)}
@@ -889,11 +889,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 1400);
-scene.fog = new THREE.Fog(0x0b1a2b, 90, 460);
+scene.fog = new THREE.Fog(0x0b1a2b, 150, 620);
 
 /* day / night palettes */
 const PAL = {
-  day:   {zenith:0x2f6fae, horizon:0xbcd8e6, fog:0xb4cfdc, deep:0x0b3a5a, shallow:0x1d7891, sun:0xfff1d6, sunInt:1.0, hemiSky:0xdfefff, hemiGround:0x24452f, hemiInt:1.0, dirInt:2.4, exposure:0.95},
+  day:   {zenith:0x1c78d4, horizon:0xa8dcf3, fog:0xb6e2f5, deep:0x0a5f96, shallow:0x1fb0c6, sun:0xfff0cf, sunInt:1.15, hemiSky:0xe6f4ff, hemiGround:0x3f6a3a, hemiInt:1.15, dirInt:2.7, exposure:1.05},
   night: {zenith:0x10284a, horizon:0x41709a, fog:0x284767, deep:0x0c2c4a, shallow:0x1f557a, sun:0xe2ecff, sunInt:0.95, hemiSky:0x86a6d2, hemiGround:0x1d2a3a, hemiInt:1.05, dirInt:1.35, exposure:1.15},  // moonlit blue, bright enough to read the islands
 };
 const cA=new THREE.Color(), cB=new THREE.Color();
@@ -919,7 +919,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1000,32,16), new THREE.Shade
     float hash(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     void main(){
       vec3 d=normalize(vDir); float y=max(d.y,0.);
-      vec3 col=mix(uHorizon,uZenith,pow(y,0.55));
+      vec3 col=mix(uHorizon,uZenith,pow(y,0.38+uNight*0.17));
       float s=max(dot(d,normalize(uSunDir)),0.);
       col+=uSunCol*(pow(s,8.)*0.18*(1.-uNight*0.6)+pow(s,64.)*0.35);
       float disc=smoothstep(0.9993,0.9997,s);
@@ -942,7 +942,7 @@ scene.add(sky);
 const waterU = {
   uTime:{value:0}, uDeep:{value:new THREE.Color()}, uShallow:{value:new THREE.Color()},
   uSky:{value:new THREE.Color()}, uHorizon:{value:new THREE.Color()}, uSunDir:{value:new THREE.Vector3()}, uSunCol:{value:new THREE.Color()},
-  uFogCol:{value:new THREE.Color()}, uFogNear:{value:90}, uFogFar:{value:460}, uNight:{value:1},
+  uFogCol:{value:new THREE.Color()}, uFogNear:{value:150}, uFogFar:{value:620}, uNight:{value:1},
   uW:{value:WAVES.map(w=>new THREE.Vector4(w.dx,w.dz,w.a,w.k))}, uS:{value:WAVES.map(w=>w.s)}, uAmp:{value:AMP_SUM},
 };
 const waterGeo = new THREE.PlaneGeometry(900,900,300,300); waterGeo.rotateX(-Math.PI/2);
@@ -999,10 +999,10 @@ const MOON = new THREE.Vector3(-0.35,0.42,-0.84).normalize();
 /* ---------- materials ---------- */
 const M = (c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.85, metalness:0, flatShading:true},o));
 const mat = {
-  sand:M(0xd8c08f), sandDark:M(0xb39a6b), grass:M(0x3f7d3a), grass2:M(0x2f6a35), rock:M(0x6b7075), rockDark:M(0x4a4f55),
+  sand:M(0xead19a), sandDark:M(0xc4a874), grass:M(0x4f9e3c), grass2:M(0x3d8a3a), rock:M(0x6b7075), rockDark:M(0x4a4f55),
   wood:M(0x7a4e2d), woodDark:M(0x4b2f1c), hull:M(0x2b1a12), stripe:M(0xe8e1d0), deck:M(0x9a6a3f),
   sail:new THREE.MeshStandardMaterial({color:0xf3eadb, roughness:.9, side:THREE.DoubleSide, flatShading:false}),
-  white:M(0xf1efe8), red:M(0xc8372d), roof:M(0xc0602f), blue:M(0x1f4f8f), palm:M(0x2f7d3b), palmDark:M(0x24622e),
+  white:M(0xf1efe8), red:M(0xc8372d), roof:M(0xc0602f), blue:M(0x1f4f8f), palm:M(0x3c9a45), palmDark:M(0x2c7a36),
   win:new THREE.MeshStandardMaterial({color:0x332211, emissive:0xffb35c, emissiveIntensity:1.6}),
   lamp:new THREE.MeshStandardMaterial({color:0xfff3d0, emissive:0xffd27a, emissiveIntensity:3}),
   red_light:new THREE.MeshStandardMaterial({color:0x330000, emissive:0xff3b2f, emissiveIntensity:2}),
