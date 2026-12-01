@@ -289,6 +289,7 @@ body.intro-on .controls,body.intro-on .hint,body.intro-on #nav,body.intro-on #me
 }
 #panel{background:var(--paper);border-left:1px solid var(--rule);box-shadow:-18px 0 40px rgba(4,14,26,.25);width:min(560px,100%)}
 #textlog{background:var(--paper)}
+html:has(#textlog.open),html:has(#textlog.open) body{background:#f3ede1}
 #panel a,#textlog a{color:var(--sea);text-decoration-thickness:1px;text-underline-offset:3px}
 #panel a:hover,#textlog a:hover{color:var(--rust)}
 #panel :focus-visible,#textlog :focus-visible{outline-color:var(--sea)}
@@ -915,7 +916,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <div class="g-kicker" id="gLiveKicker">Race friends live</div>
       <h2 class="g-title" id="gLiveTitle">Your name</h2>
       <p class="g-err" id="gLiveErr" hidden></p>
-      <label class="g-field"><span>Name shown to others</span><input id="gName" maxlength="14" autocomplete="off" placeholder="e.g. Riya"></label>
+      <label class="g-field"><span>Name shown to others</span><input id="gName" maxlength="14" autocomplete="off" placeholder="e.g. Pikachu"></label>
       <button class="g-btn go" type="button" id="gLiveGo">Create a room</button>
       <button class="g-link" type="button" data-back>Back</button>
     </div>
@@ -2145,7 +2146,7 @@ function finishRace(){
   if(R.mode==='solo'){
     const prev = R.best; if(R.best==null || t<R.best) R.best = t;
     G('gDoneTime').textContent = fmt(t)+' s';
-    G('gDoneNote').textContent = prev==null ? 'Nice sailing. Can a friend beat it?' : (t<prev ? `New best this visit, ${(prev-t).toFixed(2)} s faster.` : `Your best this visit: ${fmt(R.best)} s`);
+    G('gDoneNote').textContent = prev==null ? 'Nice sailing. Can a friend beat it?' : (t<prev ? `New best score! ${(prev-t).toFixed(2)} s faster.` : `Your best score: ${fmt(R.best)} s`);
     setTimeout(() => { if(R.mode==='solo' && R.phase==='done'){ show('gDone'); confetti(); } }, 1500);
   } else {
     Net.finished(t);
