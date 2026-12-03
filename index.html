@@ -469,6 +469,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
 .g-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd0e0,#ffd45e);border-radius:6px}
 .g-top{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:auto}
+@media (max-width:640px){.g-top{flex-wrap:wrap;width:92px}}
 .g-pill{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(6,18,31,.78);color:#fff;font-weight:600;font-size:.88rem;cursor:pointer}
 .g-pill:hover{border-color:#ffd45e}
 .g-map{position:absolute;top:14px;right:14px;width:132px;height:216px;border-radius:14px;background:rgba(6,18,31,.7);border:1px solid rgba(255,255,255,.14)}
@@ -936,6 +937,15 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     </div>
   </div>
 
+  <div class="g-screen" id="gPaused" hidden>
+    <div class="g-card paper done">
+      <div class="g-kicker">Paused</div>
+      <div class="g-time" id="gPausedTime">0.00</div>
+      <p class="g-text">The clock is stopped. Take your time.</p>
+      <button class="g-btn go" type="button" id="gResume">Resume</button>
+      <div class="g-row"><button class="g-btn" type="button" id="gPausedRestart">Restart</button><button class="g-btn" type="button" data-close>Back to the sea</button></div>
+    </div>
+  </div>
   <div class="g-screen" id="gDone" hidden>
     <div class="g-card paper done">
       <div class="g-kicker">Finished</div>
@@ -965,7 +975,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     <div class="g-stick" id="gStick" hidden><i></i></div>
     <div class="g-thint" id="gThint" hidden><b>Touch and drag</b> in any direction to steer</div>
     <div class="g-tags" id="gTags"></div>
-    <div class="g-top"><button class="g-pill" type="button" id="gExit" aria-label="Exit">✕<span class="g-lbl"> Exit</span></button><button class="g-pill" type="button" id="gRestart" aria-label="Restart">↻<span class="g-lbl"> Restart</span></button></div>
+    <div class="g-top"><button class="g-pill" type="button" id="gExit" aria-label="Exit">✕<span class="g-lbl"> Exit</span></button><button class="g-pill" type="button" id="gRestart" aria-label="Restart">↻<span class="g-lbl"> Restart</span></button><button class="g-pill" type="button" id="gPause" aria-label="Pause" hidden>❚❚<span class="g-lbl"> Pause</span></button></div>
     <div class="g-timer" id="gTimer"><span id="gClock">0.00</span><div class="g-bar"><i id="gProg"></i></div></div>
     <canvas class="g-map" id="gMap" width="264" height="432" aria-label="Map of the course"></canvas>
     <ul class="g-standings" id="gStand"></ul>
@@ -1747,7 +1757,7 @@ const clock=new THREE.Clock(); let time=0; let hornTimer=18;
 const fwd=new THREE.Vector3(), camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), tmp=new THREE.Vector3(), tmp2=new THREE.Vector3(), tmp3=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0), viewOff={x:0,y:0};
 camPos.set(0,30,80);
 function step(){
-  const dt=Math.min(clock.getDelta(), R.active?.1:.05); time+=dt;
+  let dt=Math.min(clock.getDelta(), R.active?.1:.05); if(R.paused) dt=0; time+=dt;
   night+= (nightTarget-night)*Math.min(1,dt*1.6); applyPalette(night);
 
   /* ship steering */
@@ -2013,7 +2023,7 @@ function updateGhosts(dt){
 }
 
 /* ---------- screens ---------- */
-const screens = ['gMenu','gLive','gLobby','gDone','gResults'];
+const screens = ['gMenu','gLive','gLobby','gDone','gResults','gPaused'];
 function show(id){ gEl.hidden = false; screens.forEach(s => G(s).hidden = s!==id); G('gHud').hidden = !!id; }
 function fmt(t){ if(t==null) return '—'; const m=Math.floor(t/60), s=t-m*60; return m ? `${m}:${s.toFixed(2).padStart(5,'0')}` : s.toFixed(2); }
 function cleanName(s){ return (s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,14); }
@@ -2030,7 +2040,7 @@ function enterGame(){
 function exitGame(){
   camera.fov=52; camera.updateProjectionMatrix(); ringMarks.forEach(e=>e.style.display='none');
   Net.close(); clearGhosts();
-  R.active = false; R.phase = 'idle'; R.mode = null;
+  R.active = false; R.phase = 'idle'; R.mode = null; R.paused = false;
   document.body.classList.remove('race-on'); if(raceWorld) raceWorld.visible = false;
   gEl.hidden = true; screens.forEach(s => G(s).hidden = true); G('gHud').hidden = true;
   mat.sail.color.set(0xf3eadb);
@@ -2046,7 +2056,7 @@ function placeAtStart(lane, n){
 }
 function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
-  G('gRestart').hidden = R.mode!=='solo';
+  G('gRestart').hidden = R.mode!=='solo'; G('gPause').hidden = R.mode!=='solo'; R.paused = false;
   if(true){ G('gThint').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Touch and drag</b> in any direction to steer' : '<b>Arrow keys / WASD</b> or drag with the mouse to steer'; G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 6500); }
   steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
@@ -2117,7 +2127,7 @@ function raceAfter(dt){
       }
     }
   }
-  if(R.phase==='go'){
+  if(R.phase==='go' && !R.paused){
     R.time = (performance.now()-R.t0)/1000;
     G('gClock').textContent = fmt(R.time);
     G('gProg').style.width = Math.max(0,Math.min(100,(RACE.START-p.z)/(RACE.START-RACE.FINISH)*100))+'%';
@@ -2183,6 +2193,13 @@ G('gShareTime').addEventListener('click', e => shareText(`I sailed Island Race i
 G('gAgain').addEventListener('click', () => startCountdown(0,1));
 G('gRestart').addEventListener('click', () => { if(R.mode==='solo') startCountdown(0,1); else if(Net.isHost){ if(Net.firstFinish) Net.endRace(); else { Net.raceOn = false; clearTimeout(Net.endT); } Net.again(); } });
 gEl.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', exitGame));
+function pauseRace(){ if(R.mode!=='solo' || R.phase!=='go' || R.paused) return; R.paused = true; R.pauseAt = performance.now(); R.time = (R.pauseAt-R.t0)/1000; G('gPausedTime').textContent = fmt(R.time)+' s'; steer.x = steer.y = 0; show('gPaused'); }
+function resumeRace(){ if(!R.paused) return; R.t0 += performance.now()-R.pauseAt; R.paused = false; clock.getDelta(); show(null); }
+G('gPause').addEventListener('click', pauseRace);
+G('gResume').addEventListener('click', resumeRace);
+G('gPausedRestart').addEventListener('click', () => startCountdown(0,1));
+document.addEventListener('visibilitychange', () => { if(document.hidden) pauseRace(); });
+addEventListener('keydown', e => { if(!R.active || R.mode!=='solo' || (e.target.closest && e.target.closest('input,textarea'))) return; const k=e.key.toLowerCase(); if(k==='p' || k==='escape'){ R.paused ? resumeRace() : pauseRace(); } });
 gEl.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { Net.close(); show('gMenu'); }));
 gEl.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => { Net.close(); clearGhosts(); R.mode=null; R.phase='idle'; mat.sail.color.set(0xf3eadb); placeAtStart(0,1); show('gMenu'); }));
 let exitArmed = 0;
