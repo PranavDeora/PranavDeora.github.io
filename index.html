@@ -362,6 +362,7 @@ html:has(#textlog.open),html:has(#textlog.open) body{background:#f3ede1}
 .journal .photo{break-inside:avoid;margin:0 0 18px!important;display:flex}
 .journal .photo:nth-child(3n+2) img{transform:rotate(-.6deg)}
 .journal .photo:nth-child(3n) img{transform:rotate(.5deg)}
+.journal.mas{columns:auto!important;display:flex;align-items:stretch}.journal.mas>.mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 
 #panel .copyrow code,#textlog .copyrow code{background:var(--paper-2);border:1px solid var(--rule);border-radius:2px;color:var(--ink)}
 #panel .btn,#textlog .btn{border-radius:2px;border:1px solid var(--ink);background:none;color:var(--ink);text-shadow:none;font-family:"IBM Plex Mono",monospace;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px}
@@ -816,7 +817,6 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
       <figure class="photo"><img src="img/ibiza-lighthouse.webp" alt="The white lighthouse at the port of Ibiza under a blue sky" loading="lazy" width="1280" height="1400"><figcaption>The harbour lighthouse, Ibiza.</figcaption></figure>
       <figure class="photo"><img src="img/lisbon-belem.webp" alt="Pranav jumping beside the LISBOA letters with Belém Tower behind" loading="lazy" width="1117" height="1400"><figcaption>Belém, Lisbon.</figcaption></figure>
       <figure class="photo"><img src="img/lisbon-golden-hour.webp" alt="Golden-hour view over the rooftops of Lisbon toward the castle" loading="lazy" width="1221" height="1400"><figcaption>Golden hour from the highest point in Lisbon.</figcaption></figure>
-      <figure class="photo"><img src="img/lisbon-stairs.webp" alt="Pranav standing halfway up a long stone stairway between yellow buildings in Lisbon" loading="lazy" width="1050" height="1400"><figcaption>One of Lisbon's endless stairways.</figcaption></figure>
       <figure class="photo"><img src="img/lisbon-mirror.webp" alt="Pranav taking a mirror selfie in sunglasses in a Lisbon courtyard" loading="lazy" width="1050" height="1400"><figcaption>A café courtyard, Lisbon.</figcaption></figure>
       <figure class="photo"><img src="img/madrid-stadium.webp" alt="Pranav giving two thumbs up in the upper tier of the Metropolitano stadium at night, with the full pitch and crowd behind him" loading="lazy" width="1200" height="900"><figcaption>First time in a stadium. Morocco vs Ecuador at the Metropolitano, Madrid.</figcaption></figure>
       <figure class="photo"><img src="img/portillo-castle.webp" alt="Pranav in a medieval helmet, holding a sword and shield in the courtyard of Portillo castle" loading="lazy" width="1050" height="1400"><figcaption>Castillo de Portillo, a small town near Valladolid. Armed and ready.</figcaption></figure>
@@ -1079,6 +1079,31 @@ $('#panelClose').addEventListener('click', closePanel);
 /* text version (same content as the islands) */
 const tlMain = $('#tlMain');
 fillContent(tlMain);
+/* postcards: balance columns so they end at the same height */
+function layoutJournal(j){
+  const w = j.clientWidth; if(!w) return;
+  const cs = getComputedStyle(j);
+  if(!j._figs){ j._figs = [...j.querySelectorAll(':scope > .photo')]; j._n = 0; }
+  j.classList.remove('mas'); const n = parseInt(getComputedStyle(j).columnCount) || 2; j.classList.add('mas');
+  const gap = parseFloat(cs.columnGap) || 16;
+  if(j._n === n && j._w === w) return; j._n = n; j._w = w;
+  j.style.gap = gap+'px';
+  const cols = Array.from({length:n}, () => { const c = document.createElement('div'); c.className = 'mcol'; return c; });
+  const place = hs => {
+    const m = j._figs.length, tail = Math.min(m, n>2 ? 8 : 12), t = new Array(n).fill(0), asg = [];
+    for(let i=0;i<m-tail;i++){ let k = 0; for(let c=1;c<n;c++) if(t[c] < t[k]-1) k = c; asg[i] = k; t[k] += hs[i]; }
+    let best = null, bestSpread = Infinity; const cur = [], tt = t.slice();
+    const go = i => { if(i === m){ const sp = Math.max(...tt)-Math.min(...tt); if(sp < bestSpread){ bestSpread = sp; best = cur.slice(); } return; }
+      for(let c=0;c<n;c++){ cur[i-(m-tail)] = c; tt[c] += hs[i]; go(i+1); tt[c] -= hs[i]; } };
+    go(m-tail); best.forEach((c,x) => asg[m-tail+x] = c);
+    cols.forEach(c => c.replaceChildren()); j._figs.forEach((f,i) => cols[asg[i]].appendChild(f));
+  };
+  j.replaceChildren(...cols);
+  const colW = (w - gap*(n-1))/n;
+  place(j._figs.map(f => { const im = f.querySelector('img'); return colW*(+im.getAttribute('height')||1)/(+im.getAttribute('width')||1) + 60; }));
+  place(j._figs.map(f => f.offsetHeight + 18));
+}
+(() => { const ro = new ResizeObserver(es => es.forEach(e => layoutJournal(e.target))); document.querySelectorAll('.journal').forEach(j => ro.observe(j)); })();
 function openText(){ $('#textlog').classList.add('open'); hideIntro(); }
 function closeText(){ $('#textlog').classList.remove('open'); }
 function hideIntro(){ $('#intro').classList.add('gone'); document.body.classList.remove('intro-on'); }
