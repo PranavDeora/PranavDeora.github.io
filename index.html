@@ -120,8 +120,12 @@ h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;text-w
 .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;justify-content:center;margin:0;padding:10px 18px;max-width:calc(100vw - 200px);background:rgba(6,18,31,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;color:#e9f1f4;font-size:.85rem;pointer-events:none;box-shadow:0 8px 24px rgba(2,8,16,.3)}
 .hint span{white-space:nowrap}
 .hint b{color:var(--beam);font-weight:600}
+.hint i{font-style:normal}
 .hint kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-right:2px;padding:0 4px;border:1px solid rgba(233,241,244,.35);border-radius:5px;font-family:var(--font-mono);font-size:.68rem;color:#fff}
-.hint.off{opacity:0!important;transition:opacity .8s ease!important}
+.hint{transition:padding .5s ease,font-size .5s ease,opacity .5s ease,background .5s ease}
+.hint.off{padding:6px 14px;font-size:.74rem;gap:4px 12px;opacity:.88;background:rgba(6,18,31,.6)}
+.hint.off kbd{min-width:16px;height:16px;font-size:.6rem}
+.hint.off .long{display:none}
 
 /* ---------- island labels ---------- */
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3}
@@ -718,7 +722,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>
   </button>
 </div>
-<p class="hint" id="hint"><span><b>Click</b> an island or the sea to sail</span><span><b>Drag</b> to look around</span><span><b>Scroll</b> to zoom</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer</span></p>
+<p class="hint" id="hint"><span><b>Click</b> <i class="long">an island or the sea </i>to sail</span><span><b>Drag</b> to look<i class="long"> around</i></span><span><b>Scroll</b> to zoom</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer</span></p>
 
 <div id="intro" role="dialog" aria-labelledby="introTitle">
   <div class="intro-card">
@@ -1196,7 +1200,8 @@ function closeText(){ $('#textlog').classList.remove('open'); }
 function hideIntro(){ $('#intro').classList.add('gone'); document.body.classList.remove('intro-on'); armHint(); }
 /* the controls hint: readable, then it fades once people have got going */
 let hintArmed=false;
-function armHint(){ if(hintArmed) return; hintArmed=true; const h=$('#hint'); const off=d=>setTimeout(()=>h.classList.add('off'),d);
+let chartPending=false;
+function armHint(){ if(hintArmed || chartPending || ($('#chart') && !$('#chart').hidden)) return; hintArmed=true; const h=$('#hint'); const off=d=>setTimeout(()=>h.classList.add('off'),d);
   off(14000); const used=()=>{ off(2500); removeEventListener('keydown',used); canvas&&canvas.removeEventListener('pointerdown',used); };
   setTimeout(()=>{ addEventListener('keydown',used); canvas&&canvas.addEventListener('pointerdown',used); },1500); }
 $('#btnLog').addEventListener('click', openText);
@@ -1204,17 +1209,17 @@ $('#readLog').addEventListener('click', openText);
 $('#backToSea').addEventListener('click', closeText);
 const sndPick=$('#sndPick');
 sndPick.addEventListener('click',()=>{ const on=sndPick.getAttribute('aria-checked')!=='true'; sndPick.setAttribute('aria-checked',on); Sound.set(on); });
-$('#sailGo').addEventListener('click',()=>{ hideIntro(); setTimeout(openChart,350); });
+$('#sailGo').addEventListener('click',()=>{ chartPending=true; hideIntro(); setTimeout(openChart,350); });
 /* the chart: pick a first island, then it folds up into the islands bar */
 const chart=$('#chart'), chartCard=$('#chartCard');
 function chartTarget(){ const n=$('#nav'), m=$('#menuBtn'); return (n && n.offsetParent) ? n : m; }
-function openChart(){ chart.classList.remove('min'); chartCard.style.transition=''; chartCard.style.transform=''; chartCard.style.opacity=''; chart.querySelector('.chart-where').textContent = chartTarget()===$('#menuBtn') ? 'under Islands at the top' : 'at the top'; chart.hidden=false; setTimeout(()=>chartCard.focus({preventScroll:true}),60); }
+function openChart(){ chart.classList.remove('min'); chartCard.style.transition=''; chartCard.style.transform=''; chartCard.style.opacity=''; chart.querySelector('.chart-where').textContent = chartTarget()===$('#menuBtn') ? 'under Islands at the top' : 'at the top'; chart.hidden=false; chartPending=false; setTimeout(()=>chartCard.focus({preventScroll:true}),60); }
 function foldChart(then){
   if(chart.hidden){ then&&then(); return; }
   const t=chartTarget(), a=chartCard.getBoundingClientRect(), b=t.getBoundingClientRect();
   chart.classList.add('min');
   const done=()=>{ t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); setTimeout(()=>t.classList.remove('pulse'),1700); };
-  if(reduceMotion || !b.width || !chartCard.animate){ chart.hidden=true; done(); then&&then(); return; }
+  if(reduceMotion || !b.width || !chartCard.animate){ chart.hidden=true; done(); armHint(); then&&then(); return; }
   // a plain "ghost" sheet morphs from the card into the islands pill, so nothing squashes
   const g=document.createElement('div'); g.className='chart-ghost';
   Object.assign(g.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
@@ -1227,7 +1232,7 @@ function foldChart(then){
     {left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',borderRadius:tr,background:'rgba(255,201,107,0)',opacity:0}
   ],{duration:620,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'});
   setTimeout(()=>{ chart.hidden=true; chartCard.getAnimations().forEach(x=>x.cancel()); },160);
-  anim.onfinish=()=>{ g.remove(); done(); };
+  anim.onfinish=()=>{ g.remove(); done(); armHint(); };
   then&&then();
 }
 chart.querySelectorAll('[data-chart]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.chart; foldChart(()=>setTimeout(()=>window.__sailTo&&window.__sailTo(k),250)); }));
