@@ -1816,7 +1816,25 @@ function updateLabels(){
 /* ============================================================
    SHIP CONTROL
    ============================================================ */
-const nav={target:null, dest:null, stage:null, speed:0, heading:Math.PI, docked:null, pending:null, backT:0};
+const nav={target:null, dest:null, stage:null, speed:0, heading:Math.PI, docked:null, pending:null, backT:0, path:null};
+/* plan a smooth route around the islands before setting off (shortest path through points circling each island) */
+function islandDisks(){ return ORDER.map(k=>{ const I=ISLANDS[k]; return {x:I.pos[0], z:I.pos[1], r:I.r*1.35+11}; }); }
+function segClear(ax,az,bx,bz,disks){
+  for(const o of disks){ const rr=Math.min(o.r, Math.hypot(ax-o.x,az-o.z)-.5, Math.hypot(bx-o.x,bz-o.z)-.5); if(rr<=0) continue;
+    const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz||1; let t=((o.x-ax)*dx+(o.z-az)*dz)/L; t=Math.max(0,Math.min(1,t));
+    const px=ax+dx*t-o.x, pz=az+dz*t-o.z; if(px*px+pz*pz<rr*rr) return false; }
+  return true;
+}
+function planRoute(ax,az,bx,bz){
+  const disks=islandDisks(), N=[[ax,az],[bx,bz]];
+  for(const o of disks){ const R=(o.r+3)/Math.cos(Math.PI/12); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; N.push([o.x+Math.cos(a)*R, o.z+Math.sin(a)*R]); } }
+  const n=N.length, dist=new Array(n).fill(Infinity), prev=new Array(n).fill(-1), done=new Array(n).fill(false); dist[0]=0;
+  for(let it=0;it<n;it++){ let u=-1; for(let i=0;i<n;i++) if(!done[i]&&(u<0||dist[i]<dist[u])) u=i; if(u<0||dist[u]===Infinity) break; done[u]=true; if(u===1) break;
+    for(let v=0;v<n;v++){ if(done[v]) continue; const w=Math.hypot(N[u][0]-N[v][0],N[u][1]-N[v][1]); if(dist[u]+w<dist[v] && segClear(N[u][0],N[u][1],N[v][0],N[v][1],disks)){ dist[v]=dist[u]+w; prev[v]=u; } } }
+  if(prev[1]<0) return [new THREE.Vector3(bx,0,bz)];
+  const out=[]; for(let v=1; v!==0; v=prev[v]) out.unshift(new THREE.Vector3(N[v][0],0,N[v][1]));
+  return out;
+}
 const keys={};
 function depart(go){
   const wasDocked=!!nav.docked;
@@ -1834,8 +1852,8 @@ function sailTo(key){
     // skip the line-up point when the ship is already out in front of this pier
     const vx=ship.position.x-I.dock.x, vz=ship.position.z-I.dock.z;
     const along=vx*I.dir.x+vz*I.dir.z, across=Math.abs(vx*I.side.x+vz*I.side.z);
-    if(along>8 && across<along*.8){ nav.stage='final'; nav.target=I.dock.clone(); }
-    else { nav.stage='approach'; nav.target=I.approach.clone(); }
+    if(along>8 && across<along*.8){ nav.stage='final'; nav.path=null; nav.target=I.dock.clone(); }
+    else { nav.stage='approach'; nav.path=planRoute(ship.position.x,ship.position.z,I.approach.x,I.approach.z); nav.target=nav.path[0]; }
   });
 }
 window.__sailTo=sailTo; window.__pt=(x,z)=>sailToPoint(x,z); window.__nav=()=>({t:!!nav.target,v:+nav.speed.toFixed(2),h:+nav.heading.toFixed(2),x:+ship.position.x.toFixed(1),z:+ship.position.z.toFixed(1)});
@@ -1843,7 +1861,7 @@ function sailToPoint(x,z){
   // keep the spot inside the sea and outside every island, so the ship can actually reach it
   x=Math.max(-232,Math.min(232,x)); z=Math.max(-292,Math.min(132,z));
   for(const k of ORDER){ const I=ISLANDS[k], ox=x-I.pos[0], oz=z-I.pos[1], d=Math.hypot(ox,oz)||1, R=I.r+12; if(d<R){ x=I.pos[0]+ox/d*R; z=I.pos[1]+oz/d*R; } }
-  closePanel(); setActive(null); depart(()=>{ nav.dest=null; nav.stage=null; nav.target=new THREE.Vector3(x,0,z); nav.best=1e9; nav.stuckT=0; }); }
+  closePanel(); setActive(null); depart(()=>{ nav.dest=null; nav.stage=null; nav.path=planRoute(ship.position.x,ship.position.z,x,z); nav.target=nav.path[0]; nav.best=1e9; nav.stuckT=0; }); }
 document.querySelectorAll('#nav button[data-go], #mnav button[data-go]').forEach(b=>b.addEventListener('click',()=>{ closeMenu(); sailTo(b.dataset.go); }));
 const menuBtn=$('#menuBtn'), mnav=$('#mnav');
 function closeMenu(){ mnav.hidden=true; menuBtn.setAttribute('aria-expanded','false'); }
@@ -1939,9 +1957,14 @@ function step(){
     let dh=I.dockHeading-nav.heading; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); nav.heading+=dh*Math.min(1,dt*2);
     nav.speed*=Math.pow(.05,dt);
   } else if(nav.target){
+    if(nav.path && nav.path.length>1 && nav.backT<=0){
+      const D=islandDisks();
+      while(nav.path.length>1 && (Math.hypot(nav.path[0].x-ship.position.x,nav.path[0].z-ship.position.z)<10 || segClear(ship.position.x,ship.position.z,nav.path[1].x,nav.path[1].z,D))) nav.path.shift();
+      nav.target=nav.path[0];
+    }
     tmp.set(nav.target.x-ship.position.x,0,nav.target.z-ship.position.z);
-    for(const k of ORDER){ if(k===nav.dest && nav.stage==='final') continue; const I=ISLANDS[k]; const ox=ship.position.x-I.pos[0], oz=ship.position.z-I.pos[1]; const d=Math.hypot(ox,oz); const R=I.r*1.35+12; if(d<R+14){ const f=(R+14-d)/14*Math.max(40,Math.hypot(tmp.x,tmp.z)*1.2); tmp.x+=ox/d*f; tmp.z+=oz/d*f; } }
-    const dist=Math.hypot(nav.target.x-ship.position.x, nav.target.z-ship.position.z);
+    let dist=Math.hypot(nav.target.x-ship.position.x, nav.target.z-ship.position.z);
+    if(nav.path && nav.path.length>1){ for(let i=1;i<nav.path.length;i++) dist+=Math.hypot(nav.path[i].x-nav.path[i-1].x,nav.path[i].z-nav.path[i-1].z); }
     const want=Math.atan2(tmp.x,tmp.z);
     let diff=want-nav.heading; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
     desiredTurn=Math.max(-1,Math.min(1,diff*1.6));
@@ -1953,7 +1976,7 @@ function step(){
       if(dist<7 || nav.stuckT>2.5 || (dist<16 && Math.abs(diff)>1.7)){ nav.target=null; throttle=0; }
     }
     if(!nav.target){}
-    else if(nav.stage==='approach' && dist<6){ nav.stage='final'; nav.target=ISLANDS[nav.dest].dock.clone(); }
+    else if(nav.stage==='approach' && dist<6){ nav.stage='final'; nav.path=null; nav.target=ISLANDS[nav.dest].dock.clone(); }
     else if(dist<(nav.stage==='final'?2.2:2.2)){
       nav.target=null; throttle=0;
       if(nav.dest){
@@ -1974,6 +1997,8 @@ function step(){
   nav.heading += desiredTurn*dt*1.8*Math.min(1,Math.abs(nav.speed)/6+.5);
   ship.position.x += Math.sin(nav.heading)*nav.speed*dt;
   ship.position.z += Math.cos(nav.heading)*nav.speed*dt;
+  if(!R.active && !nav.docked){ for(const k of ORDER){ if(nav.stage==='final' && k===nav.dest) continue; const I=ISLANDS[k]; const ox=ship.position.x-I.pos[0], oz=ship.position.z-I.pos[1], d=Math.hypot(ox,oz)||1, Rr=I.r*1.25+4;
+    if(d<Rr){ ship.position.x=I.pos[0]+ox/d*Rr; ship.position.z=I.pos[1]+oz/d*Rr; const into=(Math.sin(nav.heading)*-ox+Math.cos(nav.heading)*-oz)/d; if(into>0) nav.speed*=Math.max(.2,1-into*dt*6); } } }
   // keep inside the sea
   ship.position.x=Math.max(-240,Math.min(240,ship.position.x)); ship.position.z=Math.max(R.active?-440:-300,Math.min(R.active?260:140,ship.position.z));
   if(R.active) raceAfter(dt);
