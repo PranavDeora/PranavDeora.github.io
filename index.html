@@ -123,6 +123,37 @@ h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;text-w
 /* ---------- intro ---------- */
 #intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse 42% 48% at 50% 50%,rgba(6,24,44,.42),rgba(6,24,44,.12) 65%,rgba(6,24,44,0));transition:opacity .8s ease}
 #intro.gone{opacity:0;pointer-events:none}
+#chart{position:fixed;inset:0;z-index:19;display:grid;place-items:center;padding:16px;background:rgba(4,12,22,.35);transition:background .45s ease}
+#chart[hidden]{display:none}
+#chart.min{background:rgba(4,12,22,0);pointer-events:none}
+.chart-card{outline:none;position:relative;width:min(460px,100%);display:flex;flex-direction:column;gap:12px;padding:24px 22px 18px;background:rgba(6,18,31,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(2,8,16,.55);transform-origin:top right;animation:chartIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes chartIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.chart-card .mono{color:var(--beam);font-size:.72rem;letter-spacing:.14em}
+.chart-card h2{margin:0;font-size:1.9rem;letter-spacing:-.01em}
+.chart-card>p{margin:0;color:var(--mist);font-size:.98rem;line-height:1.5}
+.chart-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mist);cursor:pointer;font-size:.9rem}
+.chart-x:hover{color:var(--foam);border-color:var(--beam)}
+.chart-list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:none}
+.chart-list button{width:100%;display:grid;grid-template-columns:30px 1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:11px;padding:9px 10px;cursor:pointer;color:var(--foam)}
+.chart-list button::after{content:"→";grid-row:1/3;grid-column:3;color:var(--beam);opacity:0;transform:translateX(-4px);transition:.2s}
+.chart-list button:hover,.chart-list button:focus-visible{background:rgba(255,201,107,.12)}
+.chart-list button:hover::after,.chart-list button:focus-visible::after{opacity:1;transform:none}
+.chart-list i{grid-row:1/3;font-style:normal;font-family:var(--font-mono);font-size:.72rem;color:var(--beam);opacity:.85}
+.chart-list b{font-size:1rem;font-weight:600}
+.chart-list span{font-size:.8rem;color:var(--mist)}
+.chart-quick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:11px 12px;border:1px dashed rgba(255,201,107,.35);border-radius:12px;font-size:.88rem;color:var(--mist)}
+.chart-quick button{background:none;border:0;padding:0;color:var(--beam);font-weight:600;font-size:.92rem;cursor:pointer}
+.chart-quick button:hover{text-decoration:underline}
+.chart-foot{margin:0!important;font-size:.76rem!important;color:var(--mist);opacity:.8}
+.nav.pulse,.menu-btn.pulse{animation:navPulse 1.6s ease-out 1}
+@keyframes navPulse{0%{box-shadow:0 0 0 0 rgba(255,201,107,.75);border-color:var(--beam)}70%{box-shadow:0 0 0 12px rgba(255,201,107,0);border-color:var(--beam)}100%{box-shadow:0 0 0 0 rgba(255,201,107,0)}}
+@media (max-width:640px){
+  #chart{place-items:end stretch;padding:0}
+  .chart-card{width:100%;border-radius:20px 20px 0 0;border-bottom:0;padding:20px 18px calc(16px + env(safe-area-inset-bottom));gap:10px}
+  .chart-card h2{font-size:1.6rem}
+  .chart-card>p{font-size:.92rem}
+  .chart-list button{padding:8px}
+}
 .intro-card{max-width:560px;width:100%;text-align:left;display:flex;flex-direction:column;gap:18px;text-shadow:0 1px 12px rgba(2,8,16,.9),0 1px 3px rgba(2,8,16,.8)}
 .intro-card .mono{color:var(--beam)}
 .intro-card h1{font-size:clamp(2.4rem,7vw,4.2rem);letter-spacing:-.01em}
@@ -369,6 +400,23 @@ html:has(#textlog.open),html:has(#textlog.open) body{background:#f3ede1}
 #panel .btn:hover,#textlog .btn:hover{background:var(--ink);color:var(--paper)}
 #textlog .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #textlog .btn.primary:hover{background:var(--rust);border-color:var(--rust)}
+#textlog .sea-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;max-width:260px;height:56px;padding:0 18px 8px 52px;border:0;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#123a5c 0%,#1d4a70 100%);color:#f3ede1;box-shadow:0 6px 18px rgba(18,58,92,.28);transition:transform .2s,box-shadow .2s}
+#textlog .sea-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(18,58,92,.36)}
+#textlog .sea-btn:active{transform:translateY(0)}
+#textlog .sea-label{position:relative;z-index:2;font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+#textlog .sea-water{position:absolute;left:0;bottom:0;width:200%;height:18px;z-index:1;animation:seaDrift 6s linear infinite}
+#textlog .sea-water .w1{fill:#3f8fc0}
+#textlog .sea-water .w2{fill:#2b6f9e;opacity:.8}
+#textlog .sea-btn:hover .sea-water{animation-duration:3s}
+@keyframes seaDrift{to{transform:translateX(-50%)}}
+#textlog .sea-boat{position:absolute;left:16px;bottom:6px;width:28px;height:28px;z-index:3;transform-origin:50% 90%;animation:seaBob 2.6s ease-in-out infinite}
+@keyframes seaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
+@media (max-width:820px){
+  #textlog .sea-slot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;justify-content:center;pointer-events:none}
+  #textlog .sea-btn{pointer-events:auto;width:auto;min-width:230px;max-width:none;height:52px;border-radius:999px;box-shadow:0 10px 28px rgba(6,18,31,.38),0 0 0 3px rgba(243,237,225,.85)}
+  #textlog .tl-wrap{padding-bottom:110px!important}
+}
+@media (prefers-reduced-motion:reduce){#textlog .sea-water,#textlog .sea-boat{animation:none}}
 #panel .swipe-btns button,#textlog .swipe-btns button{background:var(--paper);border:1px solid var(--ink);color:var(--ink)}
 #panel .swipe-btns button:hover,#textlog .swipe-btns button:hover{background:var(--ink);color:var(--paper)}
 #panel .swipe-count,#textlog .swipe-count{font-style:normal;max-width:none;margin-left:auto;margin-right:auto;text-align:center}
@@ -667,6 +715,25 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
   </div>
 </div>
 
+<div id="chart" role="dialog" aria-modal="true" aria-labelledby="chartTitle" hidden>
+  <div class="chart-card" id="chartCard" tabindex="-1">
+    <button class="chart-x" id="chartX" type="button" aria-label="Close and explore freely">✕</button>
+    <span class="mono">THE CHART · 6 ISLANDS</span>
+    <h2 id="chartTitle">Where to first?</h2>
+    <p>Each island holds one part of my story. Sailing between all six takes a few minutes.</p>
+    <ol class="chart-list">
+      <li><button type="button" data-chart="about"><i>01</i><b>Home Port</b><span>About me, education, awards</span></button></li>
+      <li><button type="button" data-chart="shazlo"><i>02</i><b>Shazlo</b><span>My startup</span></button></li>
+      <li><button type="button" data-chart="voyage"><i>03</i><b>Voyage Log</b><span>Experience</span></button></li>
+      <li><button type="button" data-chart="erasmus"><i>04</i><b>Erasmus</b><span>My semester in Spain</span></button></li>
+      <li><button type="button" data-chart="press"><i>05</i><b>Press &amp; Media</b><span>Stories, podcast, radio</span></button></li>
+      <li><button type="button" data-chart="contact"><i>06</i><b>Lighthouse</b><span>Contact me</span></button></li>
+    </ol>
+    <div class="chart-quick"><span>Short on time?</span><button type="button" id="chartText">Read it all as one page →</button></div>
+    <p class="chart-foot">The islands stay listed <span class="chart-where">at the top</span>, so you can change course anytime.</p>
+  </div>
+</div>
+
 <aside id="panel" aria-live="polite" aria-label="Island details">
   <div class="panel-head">
     <span class="mono" id="panelCoords">DOCKED</span>
@@ -689,13 +756,13 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
         <a href="#t-press">Press &amp; Media</a>
         <a href="#t-contact">Lighthouse: contact</a>
       </nav>
-      <div><button class="btn primary" id="backToSea" type="button">Back to the sea</button></div>
+      <div class="sea-slot"><button class="sea-btn" id="backToSea" type="button"><span class="sea-label">Back to the sea</span><svg class="sea-water" viewBox="0 0 240 24" preserveAspectRatio="none" aria-hidden="true"><path class="w2" d="M0 12 Q 15 6 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 V24 H0Z"/><path class="w1" d="M0 14 Q 15 9 30 14 T 60 14 T 90 14 T 120 14 T 150 14 T 180 14 T 210 14 T 240 14 V24 H0Z"/></svg><svg class="sea-boat" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11H6.5L12 3z" fill="#f3ede1"/><path d="M13.2 5.5c2.6 2 4.2 4.9 4.4 8.5h-4.4z" fill="#ffc96b"/><path d="M3 15.5h18l-2 3.2c-.3.5-.8.8-1.4.8H6.4c-.6 0-1.1-.3-1.4-.8z" fill="#a3442a"/></svg></button></div>
     </aside>
     <main class="tl-main" id="tlMain">
 <section class="sec" id="t-about">
     <span class="kicker">Home Port · Ahmedabad</span>
     <h2>Hi, I'm Pranav.</h2>
-    <figure class="photo lead"><img src="img/au-gate.webp" alt="Pranav smiling at dusk in front of the Ahmedabad University gate, under a lit lamp post and neem trees" loading="lazy" width="1400" height="1083"><figcaption>Home port: the Ahmedabad University gate at dusk.</figcaption></figure>
+    <figure class="photo lead"><img src="img/au-campus.webp" alt="Pranav smiling with arms crossed on the Ahmedabad University campus, trees and the University Centre sign behind him" loading="lazy" width="1200" height="1200"><figcaption>Home port: Ahmedabad University campus.</figcaption></figure>
     <p>I was born in Jalore, Rajasthan, spent ten years at boarding school in Mount Abu, and switched from science to business when I came to Ahmedabad University. I'm now in my final year of a BBA (Honours) in Supply Chain Management, building a fashion-discovery startup called Shazlo on the side.</p>
     <p>My interests sit where supply chain management, ERP and international trade meet. In 2026 an Erasmus+ scholarship took me out of India for the first time, to study international business at the University of Valladolid in Spain.</p>
     <div class="stats">
@@ -1112,7 +1179,28 @@ $('#readLog').addEventListener('click', openText);
 $('#backToSea').addEventListener('click', closeText);
 const sndPick=$('#sndPick');
 sndPick.addEventListener('click',()=>{ const on=sndPick.getAttribute('aria-checked')!=='true'; sndPick.setAttribute('aria-checked',on); Sound.set(on); });
-$('#sailGo').addEventListener('click',()=>{ hideIntro(); setTimeout(()=>window.__sailTo&&window.__sailTo('about'),700); });
+$('#sailGo').addEventListener('click',()=>{ hideIntro(); setTimeout(openChart,350); });
+/* the chart: pick a first island, then it folds up into the islands bar */
+const chart=$('#chart'), chartCard=$('#chartCard');
+function chartTarget(){ const n=$('#nav'), m=$('#menuBtn'); return (n && n.offsetParent) ? n : m; }
+function openChart(){ chart.classList.remove('min'); chartCard.style.transition=''; chartCard.style.transform=''; chartCard.style.opacity=''; chart.querySelector('.chart-where').textContent = chartTarget()===$('#menuBtn') ? 'under Islands at the top' : 'at the top'; chart.hidden=false; setTimeout(()=>chartCard.focus({preventScroll:true}),60); }
+function foldChart(then){
+  if(chart.hidden){ then&&then(); return; }
+  const t=chartTarget(), a=chartCard.getBoundingClientRect(), b=t.getBoundingClientRect();
+  chart.classList.add('min');
+  if(reduceMotion || !b.width){ chart.hidden=true; then&&then(); return; }
+  const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2), sc=Math.max(.06, b.width/a.width);
+  chartCard.style.transition='transform .55s cubic-bezier(.6,.05,.3,1), opacity .5s ease';
+  chartCard.style.transformOrigin='50% 50%';
+  requestAnimationFrame(()=>{ chartCard.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`; chartCard.style.opacity='0'; });
+  setTimeout(()=>{ chart.hidden=true; chartCard.style.transition=''; chartCard.style.transform=''; chartCard.style.opacity=''; t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); setTimeout(()=>t.classList.remove('pulse'),1700); }, 560);
+  then&&then();
+}
+chart.querySelectorAll('[data-chart]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.chart; foldChart(()=>setTimeout(()=>window.__sailTo&&window.__sailTo(k),250)); }));
+$('#chartX').addEventListener('click',()=>foldChart());
+$('#chartText').addEventListener('click',()=>{ chart.hidden=true; openText(); });
+chart.addEventListener('click',e=>{ if(e.target===chart) foldChart(); });
+addEventListener('keydown',e=>{ if(e.key==='Escape' && !chart.hidden) foldChart(); });
 $('#readLog').addEventListener('click',()=>{ if(Sound.on) Sound.set(false); });
 
 
