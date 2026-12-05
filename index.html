@@ -1968,8 +1968,8 @@ function step(){
     const want=Math.atan2(tmp.x,tmp.z);
     let diff=want-nav.heading; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
     desiredTurn=Math.max(-1,Math.min(1,diff*1.6));
-    const slow = nav.stage==='final' ? Math.min(1, .26 + Math.max(0, dist-12)/24) : 1;
-    throttle=Math.min(slow,dist/(nav.stage==='final'?10:18))*(1-Math.min(.85,Math.abs(diff)/1.4));
+    const slow = nav.stage==='final' ? Math.min(1, .42 + Math.max(0, dist-12)/24) : 1;
+    throttle=Math.min(slow,dist/(nav.stage==='final'?7:18))*(1-Math.min(.85,Math.abs(diff)/1.4));
     if(nav.backT>0){ nav.backT-=dt; throttle=-.55; }
     if(!nav.dest){ // free sailing: stop near the spot, or if it is no longer getting closer (it would only circle)
       if(dist<nav.best-0.5){ nav.best=dist; nav.stuckT=0; } else nav.stuckT=(nav.stuckT||0)+dt;
