@@ -625,6 +625,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .rc-rules li{padding-left:2px;margin:2px 0;white-space:nowrap}
 @media (max-width:380px){.rc-rules{font-size:.95rem}}
 @media (max-width:340px){.rc-rules{font-size:.86rem}}
+.rc-steer{margin:-6px 0 12px;font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.04em;color:var(--ink-2,#56616b)}
 .rc-rules li::marker{font-family:"IBM Plex Mono",monospace;font-size:.8em;color:var(--rust)}
 .rc-ring{display:inline-block;width:.85em;height:.85em;border:3px solid #e8b52c;border-radius:50%;vertical-align:-.1em;margin-right:5px}
 .g-card.paper .g-modes{gap:0;margin:0 0 12px;border-top:1px solid var(--ink)}
@@ -991,6 +992,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
         <li>Take any route, just avoid the rocks.</li>
         <li>Yellow <span class="rc-ring"></span>rings give a boost, pick wisely.</li>
       </ol>
+      <p class="rc-steer" id="rcSteer">Steer with the arrow keys or WASD, or drag with the mouse.</p>
       <div class="g-modes">
         <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span><span class="rc-best">Best so far: <b>19.69 s</b></span></span></button>
         <button class="g-mode live" type="button" data-mode="live" data-n="B"><span class="ic" style="background:#3fd0e0;color:#06222a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.7.1 4.6 1.8 5 4.9"/></svg></span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
@@ -2176,6 +2178,7 @@ function fmt(t){ if(t==null) return '—'; const m=Math.floor(t/60), s=t-m*60; r
 function cleanName(s){ return (s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,14); }
 function toast(msg, ms=1400, kind){ const t=G('gToast'); t.className='g-toast'+(kind?' '+kind:''); t.innerHTML=''; if(kind==='tip'){ const i=document.createElement('span'); i.className='g-tipring'; t.appendChild(i); } t.appendChild(document.createTextNode(msg)); t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, ms); }
 
+if(matchMedia('(pointer:coarse)').matches){ const st=document.getElementById('rcSteer'); if(st) st.textContent='Steer by touching and dragging anywhere.'; }
 function enterGame(){
   buildRaceWorld();
   hideIntro(); closeText(); closePanel(); closeMenu();
@@ -2218,7 +2221,6 @@ function placeAtStart(lane, n){
 function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
   G('gRestart').hidden = R.mode!=='solo'; G('gPause').hidden = R.mode!=='solo'; R.paused = false;
-  if(!R.ctlShown){ R.ctlShown = true; G('gThint').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Touch and drag</b> in any direction to steer' : '<b>Arrow keys / WASD</b> or drag with the mouse to steer'; G('gThint').hidden = false; clearTimeout(R.hintT); R.hintT = setTimeout(()=>G('gThint').hidden=true, 4000); }
   steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
