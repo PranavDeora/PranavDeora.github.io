@@ -423,20 +423,20 @@ html:has(#textlog.open),html:has(#textlog.open) body{background:#f3ede1}
 #panel .btn:hover,#textlog .btn:hover{background:var(--ink);color:var(--paper)}
 #textlog .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #textlog .btn.primary:hover{background:var(--rust);border-color:var(--rust)}
-#textlog .sea-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;max-width:260px;height:56px;padding:0 52px 8px;border:0;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#123a5c 0%,#1d4a70 100%);color:#f3ede1;box-shadow:0 6px 18px rgba(18,58,92,.28);transition:transform .2s,box-shadow .2s}
+#textlog .sea-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;max-width:260px;height:48px;padding:0 46px 7px;border:0;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#123a5c 0%,#1d4a70 100%);color:#f3ede1;box-shadow:0 6px 18px rgba(18,58,92,.28);transition:transform .2s,box-shadow .2s}
 #textlog .sea-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(18,58,92,.36)}
 #textlog .sea-btn:active{transform:translateY(0)}
-#textlog .sea-label{position:relative;z-index:2;color:#fff;text-shadow:0 1px 2px rgba(4,16,30,.5);font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-#textlog .sea-water{position:absolute;left:0;bottom:0;width:200%;height:18px;z-index:1;animation:seaDrift 6s linear infinite}
+#textlog .sea-label{position:relative;z-index:2;color:#fff;text-shadow:0 1px 2px rgba(4,16,30,.5);font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+#textlog .sea-water{position:absolute;left:0;bottom:0;width:200%;height:14px;z-index:1;animation:seaDrift 6s linear infinite}
 #textlog .sea-water .w1{fill:#3f8fc0}
 #textlog .sea-water .w2{fill:#2b6f9e;opacity:.8}
 #textlog .sea-btn:hover .sea-water{animation-duration:3s}
 @keyframes seaDrift{to{transform:translateX(-50%)}}
-#textlog .sea-boat{position:absolute;left:16px;bottom:6px;width:28px;height:28px;z-index:3;transform-origin:50% 90%;animation:seaBob 2.6s ease-in-out infinite}
+#textlog .sea-boat{position:absolute;left:14px;bottom:5px;width:22px;height:22px;z-index:3;transform-origin:50% 90%;animation:seaBob 2.6s ease-in-out infinite}
 @keyframes seaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
 @media (max-width:820px){
   #textlog .sea-slot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;justify-content:center;pointer-events:none}
-  #textlog .sea-btn{pointer-events:auto;width:auto;min-width:230px;max-width:none;height:52px;border-radius:999px;box-shadow:0 10px 28px rgba(6,18,31,.38),0 0 0 3px rgba(243,237,225,.85)}
+  #textlog .sea-btn{pointer-events:auto;width:auto;min-width:200px;max-width:none;height:44px;border-radius:999px;box-shadow:0 10px 28px rgba(6,18,31,.38),0 0 0 3px rgba(243,237,225,.85)}
   #textlog .tl-wrap{padding-bottom:110px!important}
 }
 @media (prefers-reduced-motion:reduce){#textlog .sea-water,#textlog .sea-boat{animation:none}}
@@ -2015,9 +2015,9 @@ function step(){
     const yaw=R.active?0:nav.heading+Math.PI+camYaw, pit=R.active?(innerWidth<640?.84:.7):camPitch;
     const dist=R.active?(innerWidth<640?50:33):camDist*zoom*(innerWidth<640?1.25:1);
     tmp.set(sx+Math.sin(yaw)*Math.cos(pit)*dist, 3+Math.sin(pit)*dist, sz+Math.cos(yaw)*Math.cos(pit)*dist);
-    camPos.lerp(tmp, Math.min(1,dt*(R.active?3.2:(zoomBoost>0?7:1.8))));
+    camPos.lerp(tmp, R.active ? 1-Math.exp(-dt*3.2) : Math.min(1,dt*(zoomBoost>0?7:1.8)));
     const ahead=R.active?(innerWidth<640?26:14):6;
-    if(R.active) camLook.lerp(tmp.set(sx, 3.5, sz-ahead), Math.min(1,dt*3)); else camLook.lerp(tmp.set(sx+sh*ahead, 3.5, sz+ch*ahead), Math.min(1,dt*3));
+    if(R.active) camLook.lerp(tmp.set(sx, 3.5, sz-ahead), 1-Math.exp(-dt*3)); else camLook.lerp(tmp.set(sx+sh*ahead, 3.5, sz+ch*ahead), Math.min(1,dt*3));
     if(R.active&&R.shake>0){ camPos.x+=(Math.random()-.5)*R.shake*2; camPos.y+=(Math.random()-.5)*R.shake*1.5; }
     }
     if(!dragging) camYaw*=Math.pow(.6,dt);
@@ -2183,6 +2183,20 @@ function enterGame(){
   nav.docked = null; nav.target = null; nav.dest = null; nav.stage = null; nav.pending = null; nav.backT = 0; nav.speed = 0;
   P.mode = 'aboard';
   try{ history.replaceState(null,'','#race'); }catch(e){}
+  warmRace();
+}
+/* draw the whole course once, off screen, while the menu is up,
+   so the first race frame does not stall on shaders and textures */
+let raceWarm=false;
+function warmRace(){
+  if(raceWarm) return; raceWarm=true;
+  setTimeout(()=>{ try{
+    const c=new THREE.PerspectiveCamera(80,1,1,3000), rt=new THREE.WebGLRenderTarget(256,256);
+    c.position.set(0,420,(RACE.START+RACE.FINISH)/2); c.lookAt(0,0,(RACE.START+RACE.FINISH)/2);
+    renderer.setRenderTarget(rt); renderer.render(scene,c);
+    c.position.set(0,12,RACE.START+30); c.lookAt(0,4,RACE.START-40); renderer.render(scene,c);
+    renderer.setRenderTarget(null); rt.dispose();
+  }catch(e){ renderer.setRenderTarget(null); } }, 60);
 }
 function exitGame(){
   camera.fov=52; camera.updateProjectionMatrix(); ringMarks.forEach(e=>e.style.display='none');
