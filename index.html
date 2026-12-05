@@ -122,7 +122,6 @@ h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;text-w
 .hint b{color:var(--beam);font-weight:600}
 .hint i{font-style:normal}
 .hint kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-right:2px;padding:0 4px;border:1px solid rgba(233,241,244,.35);border-radius:5px;font-family:var(--font-mono);font-size:.68rem;color:#fff}
-.hint{transition:padding .5s ease,font-size .5s ease,opacity .5s ease,background .5s ease}
 .hint.off{padding:6px 14px;font-size:.74rem;gap:4px 12px;opacity:.88;background:rgba(6,18,31,.6)}
 .hint.off kbd{min-width:16px;height:16px;font-size:.6rem}
 .hint.off .long{display:none}
@@ -722,7 +721,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>
   </button>
 </div>
-<p class="hint" id="hint"><span><b>Click</b> <i class="long">an island or the sea </i>to sail</span><span><b>Drag</b> to look<i class="long"> around</i></span><span><b>Scroll</b> to zoom</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer</span></p>
+<p class="hint off" id="hint"><span><b>Click</b> <i class="long">an island or the sea </i>to sail</span><span><b>Drag</b> to look<i class="long"> around</i></span><span><b>Scroll</b> to zoom</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer</span></p>
 
 <div id="intro" role="dialog" aria-labelledby="introTitle">
   <div class="intro-card">
@@ -1201,9 +1200,7 @@ function hideIntro(){ $('#intro').classList.add('gone'); document.body.classList
 /* the controls hint: readable, then it fades once people have got going */
 let hintArmed=false;
 let chartPending=false;
-function armHint(){ if(hintArmed || chartPending || ($('#chart') && !$('#chart').hidden)) return; hintArmed=true; const h=$('#hint'); const off=d=>setTimeout(()=>h.classList.add('off'),d);
-  off(14000); const used=()=>{ off(2500); removeEventListener('keydown',used); canvas&&canvas.removeEventListener('pointerdown',used); };
-  setTimeout(()=>{ addEventListener('keydown',used); canvas&&canvas.addEventListener('pointerdown',used); },1500); }
+function armHint(){ /* the hint is always the small, steady version */ }
 $('#btnLog').addEventListener('click', openText);
 $('#readLog').addEventListener('click', openText);
 $('#backToSea').addEventListener('click', closeText);
