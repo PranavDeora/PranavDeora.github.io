@@ -562,6 +562,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd0e0,#ffd45e);border-radius:6px}
 .g-top{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:auto}
 @media (max-width:640px){.g-top{flex-wrap:wrap;width:92px}}
+.g-pill:disabled{opacity:.35;cursor:default}
 .g-pill{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(6,18,31,.78);color:#fff;font-weight:600;font-size:.88rem;cursor:pointer}
 .g-pill:hover{border-color:#ffd45e}
 .g-ico{width:1.05em;height:1.05em;fill:currentColor;vertical-align:-.17em}
@@ -2352,13 +2353,13 @@ function placeAtStart(lane, n){
 }
 function startCountdown(lane, n){
   placeAtStart(lane, n); show(null);
-  G('gRestart').hidden = R.mode!=='solo'; G('gPause').hidden = R.mode!=='solo'; R.paused = false;
+  G('gRestart').hidden = R.mode!=='solo'; G('gPause').hidden = R.mode!=='solo'; G('gPause').disabled = true; R.paused = false;   // greyed out during 3-2-1
   steer.x = steer.y = 0; R.boost = 0; R.bump = 0; (R.rings||[]).forEach(r=>{ r.used=false; r.g.visible=true; }); R.phase = 'ready'; R.finished = false; R.time = 0; G('gClock').textContent = '0.00'; G('gProg').style.width = '0';
   const c = G('gCount'); let k = 3;
   const tick = () => {
     if(R.phase!=='ready') return;
     if(k>0){ c.hidden=false; c.className='g-count'; c.textContent=k; beep(520,.12); k--; R.cd=setTimeout(tick,800); }
-    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); R.cd=setTimeout(()=>{ c.hidden=true; if(!R.tipShown){ R.tipShown=true; toast('Yellow rings give a speed boost', 2200, 'tip'); } },700); }
+    else { c.className='g-count go'; c.textContent='GO!'; beep(880,.25); R.phase='go'; R.t0=performance.now(); G('gPause').disabled=false; R.cd=setTimeout(()=>{ c.hidden=true; if(!R.tipShown){ R.tipShown=true; toast('Yellow rings give a speed boost', 2200, 'tip'); } },700); }
   };
   clearTimeout(R.cd); tick();
 }
@@ -2443,7 +2444,7 @@ function raceAfter(dt){
   drawMap();
 }
 function finishRace(){
-  R.phase = 'done'; R.finished = true; const t = Math.round(R.time*100)/100; R.time = t;
+  R.phase = 'done'; G('gPause').disabled = true; R.finished = true; const t = Math.round(R.time*100)/100; R.time = t;
   G('gClock').textContent = fmt(t); G('gProg').style.width = '100%';
   if(Sound.on) Sound.bell();
   const c = G('gCount'); c.hidden=false; c.className='g-count go'; c.textContent='FINISH!'; clearTimeout(R.cd); R.cd=setTimeout(()=>c.hidden=true,1400);
