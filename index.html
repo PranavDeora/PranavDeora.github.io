@@ -2393,8 +2393,8 @@ function raceControl(){
   if(keys['w']||keys['arrowup']) vy -= 1;
   if(keys['s']||keys['arrowdown']) vy += 1;
   let mag = Math.min(1, Math.hypot(vx,vy)), turn = 0, thr = R.phase==='go' ? 1 : 0;
-  // laptop arrows keep the original gentle feel; down arrow and phone dragging respond quicker
-  const kd = keys['s']||keys['arrowdown'], quick = kd || !!(steer.x||steer.y); R.quickTurn = quick;
+  // all laptop arrows share the original gentle feel; phone dragging responds quicker
+  const quick = !!(steer.x||steer.y); R.quickTurn = quick;
   if(mag > .18){
     const want = Math.atan2(vx, vy);            // screen direction -> world heading (camera looks toward -z)
     let d = want - nav.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
