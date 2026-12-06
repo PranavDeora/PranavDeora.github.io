@@ -2013,8 +2013,9 @@ function applyPalette(t){
 /* ============================================================
    LOOP
    ============================================================ */
+let viewShift=0; const phoneSheet=()=>innerWidth<640 && !!nav.docked && panel.classList.contains('open') && !R.active;
 function resize(){
-  const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); wakeU.uScale.value=h/2;
+  const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; if(viewShift>0) camera.setViewOffset(w,h,0,h*viewShift,w,h); camera.updateProjectionMatrix(); wakeU.uScale.value=h/2;
   if(w<640) camDist=Math.max(camDist,30);
 }
 addEventListener('resize',resize); resize();
@@ -2122,13 +2123,16 @@ function step(){
   hornTimer-=dt; if(hornTimer<0){ hornTimer=35+Math.random()*25; if(night>.6) Sound.horn(); }
 
   /* camera */
+  // phone: the island sheet covers the lower part, so frame the scene in the strip above it
+  { const want=phoneSheet()?.39:0; if(Math.abs(viewShift-want)>.001){ viewShift+=(want-viewShift)*Math.min(1,dt*3.5); if(Math.abs(viewShift-want)<.002) viewShift=want;
+      if(viewShift>0) camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*viewShift,innerWidth,innerHeight); else camera.clearViewOffset(); } }
   if(nav.docked){
     const I=ISLANDS[nav.docked];
     // look between the island and the sailor, so his walk from deck to shore stays in frame
     const look=tmp.set(I.pos[0],0,I.pos[1]).addScaledVector(I.dir,I.r*.7);
     look.lerp(person.position, P.mode==='aboard'?0.3:0.6); look.y=2.6;
     const off=tmp2.copy(I.dir).multiplyScalar(13).addScaledVector(I.side,-15); off.y=0;   // pier side, ship behind
-    off.applyAxisAngle(UP,camYaw); { const ang=.25+camPitch*.85, R=20*zoom; off.setLength(R*Math.cos(ang)); off.y=R*Math.sin(ang)+2; }
+    off.applyAxisAngle(UP,camYaw); { const ps=phoneSheet(), ang=.25+camPitch*.85+(ps?.22:0), R=20*zoom*(ps?2.3:1); off.setLength(R*Math.cos(ang)); off.y=R*Math.sin(ang)+2; }
     camPos.lerp(tmp3.copy(look).add(off), Math.min(1,dt*(zoomBoost>0?7:1.6)));
     camLook.lerp(look, Math.min(1,dt*2.2));
   } else {
