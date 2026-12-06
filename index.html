@@ -1580,7 +1580,7 @@ function signboard(key,g,r,dir){
   const t=canvasTex(512,128,(c,w,h)=>{ c.fillStyle='#5b3a22'; c.fillRect(0,0,w,h); c.strokeStyle='#3a2414'; c.lineWidth=10; c.strokeRect(5,5,w-10,h-10);
     c.fillStyle='#f6ead2'; c.font='bold 62px Georgia, serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(ISLANDS[key].name,w/2,h/2+4); });
   const sm=new THREE.MeshStandardMaterial({map:t,roughness:.9});
-  add(s,new THREE.BoxGeometry(4.1,1.08,.12),mat.woodDark,0,2,0); add(s,new THREE.PlaneGeometry(4,1),sm,0,2,.065); add(s,new THREE.PlaneGeometry(4,1),sm,0,2,-.065,0,Math.PI,0);
+  add(s,new THREE.BoxGeometry(4.1,1.08,.12),mat.woodDark,0,2,0); add(s,new THREE.PlaneGeometry(4,1),sm,0,2,.085); add(s,new THREE.PlaneGeometry(4,1),sm,0,2,-.085,0,Math.PI,0);
   add(s,new THREE.BoxGeometry(.18,2.2,.18),mat.woodDark,-1.7,1,-.05); add(s,new THREE.BoxGeometry(.18,2.2,.18),mat.woodDark,1.7,1,-.05);
 }
 
@@ -1595,7 +1595,7 @@ function signboard(key,g,r,dir){
   add(cap,new THREE.CylinderGeometry(.03,.03,.9,4),gold,1.05,cy+.2,0);
   add(cap,new THREE.ConeGeometry(.1,.3,6),gold,1.05,cy-.32,0,Math.PI,0,0);
   const tr=new THREE.Group(); tr.position.set(-2.5,groundAt(g,-2.5,3.6)-.1,3.6); g.add(tr);
-  add(tr,new THREE.BoxGeometry(1.2,1,1.2),M(0x2a2f36),0,.5,0); add(tr,new THREE.BoxGeometry(.7,.28,.04),gold,0,.55,.61);
+  add(tr,new THREE.BoxGeometry(1.2,1,1.2),M(0x2a2f36),0,.5,0); add(tr,new THREE.BoxGeometry(.7,.28,.06),gold,0,.55,.62);
   const pts=[[0,0],[.45,0],[.45,.1],[.15,.2],[.12,.7],[.55,1.1],[.6,1.7],[.5,1.75]].map(([x,y])=>new THREE.Vector2(x,y));
   add(tr,new THREE.LatheGeometry(pts,20),gold,0,1,0);
   add(tr,new THREE.TorusGeometry(.32,.06,6,12,Math.PI),gold,.6,2.3,0,0,0,-Math.PI/2);
@@ -1612,7 +1612,7 @@ function signboard(key,g,r,dir){
     c.save(); c.translate(w/2,270); c.rotate(-.12); const cg=c.createLinearGradient(-100,-140,100,140); cg.addColorStop(0,'#27466b'); cg.addColorStop(.6,'#1b2b44'); cg.addColorStop(1,'#c79a4b'); c.fillStyle=cg;
     c.beginPath(); c.roundRect(-100,-140,200,280,22); c.fill(); c.fillStyle='#fff'; c.font='bold 22px sans-serif'; c.fillText('Block-print shirt',0,100); c.restore();
     c.font='bold 54px sans-serif'; c.fillStyle='#c8372d'; c.fillText('✕',w*0.28,500); c.fillStyle='#e0475e'; c.fillText('♥',w*0.72,500); });
-  add(ph,new THREE.PlaneGeometry(2.6,5.1),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.35,roughness:.5}),0,3.4,.18);
+  add(ph,new THREE.PlaneGeometry(2.6,5.1),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.35,roughness:.5}),0,3.4,.215);
   const rack=new THREE.Group(); rack.position.set(4,groundAt(g,4,1.5)-.1,1.5); rack.rotation.y=-.6; g.add(rack);
   add(rack,new THREE.CylinderGeometry(.06,.06,2.6,6),mat.white,-1.6,1.3,0); add(rack,new THREE.CylinderGeometry(.06,.06,2.6,6),mat.white,1.6,1.3,0);
   add(rack,new THREE.CylinderGeometry(.05,.05,3.3,6),mat.white,0,2.55,0,0,0,Math.PI/2);
@@ -1628,7 +1628,7 @@ function signboard(key,g,r,dir){
 { const {g,r,dir}=baseIsland('voyage'); signboard('voyage',g,r,dir);
   const yf=footprint(g,-.8,-1.05,5,3.6,0), yardY=yf.hi+.1;
   add(g,new THREE.BoxGeometry(10.2,yardY-yf.lo+.5,7.4),M(0xa9a9a2),-.8,(yardY+yf.lo-.5)/2,-1.05);                 // concrete yard
-  for(let i=0;i<3;i++) add(g,new THREE.BoxGeometry(.1,.02,6.8),M(0xf2d24b),-3+i*2.2+1.1,yardY+.01,-1.05);        // yellow lane lines
+  for(let i=0;i<3;i++) add(g,new THREE.BoxGeometry(.1,.06,6.8),M(0xf2d24b),-3+i*2.2+1.1,yardY+.04,-1.05);        // yellow lane lines
   const box=new THREE.BoxGeometry(4.2,1.7,1.8); const ms=[C.orange,C.navy,C.teal,C.maroon,C.mustard,C.grey];
   let n=0; for(let lx=0;lx<2;lx++) for(let lz=0;lz<3;lz++){ const h=1+((lx*3+lz)%3); for(let y=0;y<h;y++){ add(g,box,ms[(n++)%ms.length],-3+lx*4.4,yardY+.85+y*1.72,-3+lz*1.95); } }
   const cr=new THREE.Group(); cr.position.set(5,groundAt(g,5,2)-.1,2); g.add(cr);
@@ -1674,7 +1674,7 @@ let windmill;
   const onair=canvasTex(512,170,(c,w,h)=>{ c.fillStyle='#111'; c.fillRect(0,0,w,h); c.fillStyle='#ff3b2f'; c.shadowColor='#ff3b2f'; c.shadowBlur=24; c.font='bold 96px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('ON AIR',w/2,h/2+4); });
   const bb=new THREE.Group(); bb.position.set(-1,groundAt(g,-1,4.6)-.1,4.6); bb.rotation.y=Math.atan2(dir.x,dir.z); g.add(bb);
   const oam=new THREE.MeshStandardMaterial({map:onair,emissive:0xffffff,emissiveMap:onair,emissiveIntensity:.9});
-  add(bb,new THREE.BoxGeometry(3.8,1.4,.16),M(0x15181c),0,3,0); add(bb,new THREE.PlaneGeometry(3.6,1.2),oam,0,3,.085); add(bb,new THREE.PlaneGeometry(3.6,1.2),oam,0,3,-.085,0,Math.PI,0);
+  add(bb,new THREE.BoxGeometry(3.8,1.4,.16),M(0x15181c),0,3,0); add(bb,new THREE.PlaneGeometry(3.6,1.2),oam,0,3,.105); add(bb,new THREE.PlaneGeometry(3.6,1.2),oam,0,3,-.105,0,Math.PI,0);
   add(bb,new THREE.BoxGeometry(.15,2.6,.15),dark,-1.4,1.3,-.05); add(bb,new THREE.BoxGeometry(.15,2.6,.15),dark,1.4,1.3,-.05);
 }
 // Lighthouse
