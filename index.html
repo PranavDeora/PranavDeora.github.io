@@ -1015,7 +1015,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
         <li>Take any route, just avoid the rocks.</li>
         <li>Yellow <span class="rc-ring"></span>rings give a boost, pick wisely.</li>
       </ol>
-      <p class="rc-steer" id="rcSteer">Steer with ← → (or A D), ↓ to turn back, or drag with the mouse.</p>
+      <p class="rc-steer" id="rcSteer">Steer with the arrow keys or WASD, or drag with the mouse.</p>
       <div class="g-modes">
         <button class="g-mode solo" type="button" data-mode="solo" data-n="A"><span class="ic" style="background:#ffd45e;color:#1a1205"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M19 6l1.5-1.5"/></svg></span><span><b>Race with timer</b><span>Race the clock, then share your time</span><span class="rc-best">Best so far: <b>19.69 s</b></span></span></button>
         <button class="g-mode live" type="button" data-mode="live" data-n="B"><span class="ic" style="background:#3fd0e0;color:#06222a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.7.1 4.6 1.8 5 4.9"/></svg></span><span><b>Race friends live</b><span>Send a link, up to 6 boats race at once</span></span></button>
@@ -2085,7 +2085,7 @@ function step(){
   const maxSpeed=R.active?RACE.MAX*(R.boost>0?1.6:1):23+Math.min(9,Math.max(0,(trip-40)/8));
   const goal=throttle*maxSpeed;
   nav.speed += (goal-nav.speed)*Math.min(1,dt*(Math.abs(goal)>Math.abs(nav.speed)?(R.active?3.2:1.9):(R.active?2.2:1.2)));   // race: snappier response, island sailing unchanged
-  nav.heading += desiredTurn*dt*(R.active?3.1:1.8)*Math.min(1,Math.abs(nav.speed)/6+.5);
+  nav.heading += desiredTurn*dt*(R.active&&R.quickTurn?3.1:1.8)*Math.min(1,Math.abs(nav.speed)/6+.5);
   ship.position.x += Math.sin(nav.heading)*nav.speed*dt;
   ship.position.z += Math.cos(nav.heading)*nav.speed*dt;
   if(!R.active && !nav.docked){ for(const k of ORDER){ if(nav.stage==='final' && k===nav.dest) continue; const I=ISLANDS[k]; const ox=ship.position.x-I.pos[0], oz=ship.position.z-I.pos[1], d=Math.hypot(ox,oz)||1, Rr=I.r*1.25+4;
@@ -2393,13 +2393,12 @@ function raceControl(){
   if(keys['w']||keys['arrowup']) vy -= 1;
   if(keys['s']||keys['arrowdown']) vy += 1;
   let mag = Math.min(1, Math.hypot(vx,vy)), turn = 0, thr = R.phase==='go' ? 1 : 0;
-  // keyboard: left / right steer like a wheel while held (any angle, also with up); down keeps "face down"; touch keeps drag-to-point
-  const kl = keys['a']||keys['arrowleft'], kr = keys['d']||keys['arrowright'], kd = keys['s']||keys['arrowdown'];
-  if((kl||kr) && !kd && !steer.x && !steer.y && !steer.l && !steer.r){ turn = ((kl?1:0)-(kr?1:0))*.8; }
-  else if(mag > .18){
+  // laptop arrows keep the original gentle feel; down arrow and phone dragging respond quicker
+  const kd = keys['s']||keys['arrowdown'], quick = kd || !!(steer.x||steer.y); R.quickTurn = quick;
+  if(mag > .18){
     const want = Math.atan2(vx, vy);            // screen direction -> world heading (camera looks toward -z)
     let d = want - nav.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
-    turn = Math.max(-1, Math.min(1, d*3.6));
+    turn = Math.max(-1, Math.min(1, d*(quick?3.6:2.2)));
     if(R.phase==='go') thr = .5 + .5*mag;
   }
   if(R.bump>0) thr = 0;
