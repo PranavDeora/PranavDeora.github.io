@@ -2290,11 +2290,11 @@ function makeGhost(id, name, color){
 }
 let netLag=.06;   // one-way delay estimate (s), measured from our own position echoes
 function ghostPos(d){ const g = ghosts.get(d.from); if(!g) return; const now=performance.now(), th=+d.h||0;
-  if(g.t0 && now-g.t0>20 && now-g.t0<400){ let dh=th-g.th; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); g.w=Math.max(-3.5,Math.min(3.5,(g.w||0)*.4+.6*dh/((now-g.t0)/1000))); } else g.w=0;   // turn rate, so curves are predicted too
+  const gap=now-(g.t0||0); if(gap<=20){} else if(g.t0 && gap<400){ let dh=th-g.th; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); g.w=Math.max(-3.5,Math.min(3.5,(g.w||0)*.4+.6*dh/(gap/1000))); } else g.w=0;   // messages bunched together keep the last turn rate   // turn rate, so curves are predicted too
   g.tx=+d.x||0; g.tz=+d.z||0; g.th=th; g.v=+d.v||0; g.t0=now; }
 function clearGhosts(){ ghosts.forEach(g => { scene.remove(g.obj); g.tag.remove(); }); ghosts.clear(); }
 function updateGhosts(dt){
-  const k = Math.min(1, dt*10), w = innerWidth, h = innerHeight;
+  const k = Math.min(1, dt*6),   // gentle correction: smoother than before, and prediction keeps it near real time w = innerWidth, h = innerHeight;
   ghosts.forEach(g => {
     // predict where the boat is now from its last position, heading and speed (hides network delay)
     // ...plus the time the message spent on the network, and keep the boat moving between messages so smoothing adds no delay
