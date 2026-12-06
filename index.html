@@ -2132,7 +2132,7 @@ function step(){
 
   /* camera */
   // phone: the island sheet covers the lower part, so frame the scene in the strip above it
-  { const want=phoneSheet()?.39:0; if(Math.abs(viewShift-want)>.001){ viewShift+=(want-viewShift)*Math.min(1,dt*3.5); if(Math.abs(viewShift-want)<.002) viewShift=want;
+  { const want=phoneSheet()?.39:0; if(Math.abs(viewShift-want)>.001){ viewShift = R.active ? 0 : viewShift+(want-viewShift)*Math.min(1,dt*3.5);   // the game always starts with the normal framing if(Math.abs(viewShift-want)<.002) viewShift=want;
       if(viewShift>0) camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*viewShift,innerWidth,innerHeight); else camera.clearViewOffset(); } }
   if(nav.docked){
     const I=ISLANDS[nav.docked];
@@ -2164,6 +2164,9 @@ function step(){
     if(!dragging) camYaw*=Math.pow(.6,dt);
   }
   zoomBoost=Math.max(0,zoomBoost-dt);
+  // safety net: if any number ever goes bad, recover in one frame instead of showing a black screen
+  if(!Number.isFinite(ship.position.x+ship.position.z+nav.heading+nav.speed)){ if(!Number.isFinite(nav.heading)) nav.heading=Math.PI; if(!Number.isFinite(nav.speed)) nav.speed=0; if(!Number.isFinite(ship.position.x+ship.position.z)) ship.position.set(0,0,R.active?RACE.START:60); }
+  if(!Number.isFinite(camPos.x+camPos.y+camPos.z+camLook.x+camLook.y+camLook.z)){ camPos.set(ship.position.x,30,ship.position.z+40); camLook.set(ship.position.x,3,ship.position.z); }
   camera.position.copy(camPos);
   camera.lookAt(camLook);
   // keep the docked island centred in the space the panel leaves free
@@ -2328,7 +2331,7 @@ if(matchMedia('(pointer:coarse)').matches){ const st=document.getElementById('rc
 function enterGame(){
   buildRaceWorld();
   hideIntro(); closeText(); closePanel(); closeMenu();
-  R.active = true; document.body.classList.add('race-on'); raceWorld.visible = true;
+  R.active = true; document.body.classList.add('race-on'); raceWorld.visible = true; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();   // keys in the game never press a hidden button
   nav.docked = null; nav.target = null; nav.dest = null; nav.stage = null; nav.pending = null; nav.backT = 0; nav.speed = 0;
   P.mode = 'aboard';
   try{ history.replaceState(null,'','#race'); }catch(e){}
