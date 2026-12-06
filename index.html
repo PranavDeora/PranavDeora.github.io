@@ -1479,8 +1479,19 @@ const C = {
 
 const add=(parent,geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.rotation.set(rx,ry,rz); parent.add(o); return o;};
 
+/* height of the grassy dome at a spot on an island (local x,z), so things stand on it instead of sinking in */
+function groundAt(parent,x,z){
+  const key=parent&&parent.userData&&parent.userData.key, I=key&&ISLANDS[key]; if(!I) return 1.2;
+  const R=I.r*.82, d=Math.hypot(x,z); return d>=R ? 1.15 : 1.1+0.32*Math.sqrt(R*R-d*d);
+}
+/* lowest/highest ground under a footprint, so a building sits on the slope with a stone plinth on the low side */
+function footprint(parent,x,z,hw,hd,ry){
+  let lo=1e9, hi=-1e9; const c=Math.cos(ry), s=Math.sin(ry);
+  for(const [a,b] of [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd],[0,0]]){ const gx=x+a*c+b*s, gz=z-a*s+b*c, y=groundAt(parent,gx,gz); lo=Math.min(lo,y); hi=Math.max(hi,y); }
+  return {lo,hi};
+}
 function palm(parent,x,z,h=6,lean=0.25,rot=0){
-  const g=new THREE.Group(); g.position.set(x,1.2,z); g.rotation.y=rot; parent.add(g);
+  const g=new THREE.Group(); g.position.set(x,groundAt(parent,x,z)-.15,z); g.rotation.y=rot; parent.add(g);
   let px=0,py=0;
   for(let i=0;i<5;i++){ const s=add(g,new THREE.CylinderGeometry(.22-i*.02,.28-i*.02,h/5+.05,6),mat.wood,px,py+h/10,0,0,0,-lean*i*.25); px+=Math.sin(lean*i*.25)*h/5; py+=h/5; }
   const top=new THREE.Group(); top.position.set(px,py,0); g.add(top);
@@ -1493,7 +1504,9 @@ function palm(parent,x,z,h=6,lean=0.25,rot=0){
   return g;
 }
 function hut(parent,x,z,ry=0,s=1,roofM=mat.roof){
-  const g=new THREE.Group(); g.position.set(x,1.2,z); g.rotation.y=ry; g.scale.setScalar(s); parent.add(g);
+  const f=footprint(parent,x,z,2.1*s,1.7*s,ry), base=f.hi-.12;
+  const g=new THREE.Group(); g.position.set(x,base,z); g.rotation.y=ry; g.scale.setScalar(s); parent.add(g);
+  const ph=(base-f.lo)/s+.35; add(g,new THREE.BoxGeometry(4.3,ph,3.5),M(0xb9ad97),0,-ph/2+.08,0);   // stone plinth on the slope
   add(g,new THREE.BoxGeometry(4,2.6,3.2),mat.white,0,1.3,0);
   const roof=add(g,new THREE.ConeGeometry(3.4,2,4),roofM,0,3.6,0,0,Math.PI/4,0); roof.scale.set(1,1,.85);
   add(g,new THREE.BoxGeometry(.8,.8,.1),mat.win,-.9,1.5,1.62); add(g,new THREE.BoxGeometry(.8,.8,.1),mat.win,.9,1.5,1.62);
@@ -1512,6 +1525,23 @@ function pier(parent,dir,r){
 
 /* ---------- islands ---------- */
 const islandGroups=[]; const lampMats=[mat.win, mat.lamp];
+/* a soft ring of surf where the beach meets the sea; it rides the waves so islands sit in the water instead of on it */
+const foams=[];
+const foamTex=canvasTex(256,256,(c,w,h)=>{ const g=c.createRadialGradient(w/2,h/2,w*.32,w/2,h/2,w/2);
+  g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.18,'rgba(255,255,255,.95)'); g.addColorStop(.42,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=g; c.fillRect(0,0,w,h); });
+function addFoam(I){
+  const inner=I.r*1.02, outer=I.r*1.62, geo=new THREE.RingGeometry(inner,outer,56,2); geo.rotateX(-Math.PI/2);
+  const uv=geo.attributes.uv, pos=geo.attributes.position; for(let i=0;i<pos.count;i++){ uv.setXY(i,(pos.getX(i)/outer+1)/2,(pos.getZ(i)/outer+1)/2); }
+  const m=new THREE.MeshBasicMaterial({map:foamTex,transparent:true,depthWrite:false,opacity:.75,fog:true});
+  const mesh=new THREE.Mesh(geo,m); mesh.position.set(I.pos[0],0,I.pos[1]); mesh.renderOrder=2; scene.add(mesh);
+  foams.push({mesh,base:Float32Array.from(pos.array),x:I.pos[0],z:I.pos[1]});
+}
+function updateFoam(t){
+  for(const f of foams){ const p=f.mesh.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){ p.setY(i, waveH(f.x+f.base[i*3], f.z+f.base[i*3+2], t)+.12); }
+    p.needsUpdate=true; f.mesh.material.opacity=.62+.13*Math.sin(t*1.3+f.x); }
+}
 const CENTER=new THREE.Vector2(0,-60);
 function baseIsland(key){
   const I=ISLANDS[key]; const g=new THREE.Group(); g.position.set(I.pos[0],0,I.pos[1]); g.userData.key=key; scene.add(g);
@@ -1522,17 +1552,20 @@ function baseIsland(key){
   // dock faces the open water toward the sea centre / start
   const dir=new THREE.Vector3(CENTER.x-I.pos[0]+ (key==='contact'?0:0), 0, (key==='about'||key==='shazlo')?40:(CENTER.y-I.pos[1])).normalize();
   if(key==='about'||key==='shazlo'){ dir.set(-I.pos[0]*.25,0,1).normalize(); }
+  if(key==='press'){ dir.set(32,0,64).normalize(); }
   pier(g,dir,r);
   const side=new THREE.Vector3(-dir.z,0,dir.x), base=new THREE.Vector3(I.pos[0],0,I.pos[1]);
   I.dir=dir.clone(); I.side=side;
   I.dock=base.clone().addScaledVector(dir,r+9.5).addScaledVector(side,3.9);        // ship lies alongside the pier
   I.approach=base.clone().addScaledVector(dir,r+24).addScaledVector(side,3.9);     // lines up before coming in
+  I.leadIn=base.clone().addScaledVector(dir,r+38).addScaledVector(side,3.9);       // far enough out to arrive straight
   I.dockHeading=Math.atan2(-dir.x,-dir.z);                                          // bow pointing at the island
   const gy=d=>1.1+0.32*r*.82*Math.sqrt(Math.max(0,1-Math.pow(d/(r*.82),2)));
   I.walk=[ base.clone().addScaledVector(dir,r+6.3).setY(1.2), base.clone().addScaledVector(dir,r-1.2).setY(1.2),
            base.clone().addScaledVector(dir,r*(key==='contact'?.55:.4)).setY(gy(r*(key==='contact'?.55:.4))) ];
   I.labelY = 9;
   islandGroups.push(g);
+  addFoam(I);
   return {g,r,dir};
 }
 // helpers: canvas textures, signboards
@@ -1553,14 +1586,14 @@ function signboard(key,g,r,dir){
 // Home Port · about me, education, honours: house, graduation cap, trophy
 { const {g,r,dir}=baseIsland('about'); signboard('about',g,r,dir);
   hut(g,-3,-3,.4,1.25); palm(g,5,-5,7,.3,1); palm(g,-7,3,6,.35,2.5);
-  const cap=new THREE.Group(); cap.position.set(2.5,1.2,2.2); g.add(cap);
+  const cap=new THREE.Group(); cap.position.set(2.5,groundAt(g,2.5,2.2)-.1,2.2); g.add(cap);
   add(cap,new THREE.BoxGeometry(1.8,1.6,1.8),mat.white,0,.8,0);
   add(cap,new THREE.CylinderGeometry(.75,.85,.7,16),dark,0,1.95,0);
   add(cap,new THREE.BoxGeometry(2.8,.14,2.8),dark,0,2.35,0,0,Math.PI/4,0);
   add(cap,new THREE.SphereGeometry(.14,8,6),gold,0,2.47,0);
   add(cap,new THREE.CylinderGeometry(.03,.03,1.1,4),gold,1.3,1.9,0);
   add(cap,new THREE.ConeGeometry(.12,.35,6),gold,1.3,1.25,0,Math.PI,0,0);
-  const tr=new THREE.Group(); tr.position.set(-2.5,1.2,3.6); g.add(tr);
+  const tr=new THREE.Group(); tr.position.set(-2.5,groundAt(g,-2.5,3.6)-.1,3.6); g.add(tr);
   add(tr,new THREE.BoxGeometry(1.2,1,1.2),mat.rockDark,0,.5,0);
   const pts=[[0,0],[.45,0],[.45,.1],[.15,.2],[.12,.7],[.55,1.1],[.6,1.7],[.5,1.75]].map(([x,y])=>new THREE.Vector2(x,y));
   add(tr,new THREE.LatheGeometry(pts,20),gold,0,1,0);
@@ -1570,7 +1603,7 @@ function signboard(key,g,r,dir){
 
 // Shazlo · fashion app: a giant phone with a swipe card, clothes rack, market stall
 { const {g,r,dir}=baseIsland('shazlo'); signboard('shazlo',g,r,dir);
-  const ph=new THREE.Group(); ph.position.set(0,1.2,-1); ph.rotation.y=Math.atan2(dir.x,dir.z); g.add(ph);
+  const ph=new THREE.Group(); ph.position.set(0,groundAt(g,0,-1)-.1,-1); ph.rotation.y=Math.atan2(dir.x,dir.z); g.add(ph);
   add(ph,new THREE.BoxGeometry(3,5.6,.35),dark,0,3.4,0);
   const scr=canvasTex(300,560,(c,w,h)=>{ const gr=c.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#f7efe3'); gr.addColorStop(1,'#efe1cf'); c.fillStyle=gr; c.fillRect(0,0,w,h);
     c.fillStyle='#1a1a1a'; c.font='bold 40px Georgia, serif'; c.textAlign='center'; c.fillText('Shazlo',w/2,62);
@@ -1578,11 +1611,11 @@ function signboard(key,g,r,dir){
     c.beginPath(); c.roundRect(-100,-140,200,280,22); c.fill(); c.fillStyle='#fff'; c.font='bold 22px sans-serif'; c.fillText('Block-print shirt',0,100); c.restore();
     c.font='bold 54px sans-serif'; c.fillStyle='#c8372d'; c.fillText('✕',w*0.28,500); c.fillStyle='#e0475e'; c.fillText('♥',w*0.72,500); });
   add(ph,new THREE.PlaneGeometry(2.6,5.1),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.35,roughness:.5}),0,3.4,.18);
-  const rack=new THREE.Group(); rack.position.set(4,1.2,1.5); rack.rotation.y=-.6; g.add(rack);
+  const rack=new THREE.Group(); rack.position.set(4,groundAt(g,4,1.5)-.1,1.5); rack.rotation.y=-.6; g.add(rack);
   add(rack,new THREE.CylinderGeometry(.06,.06,2.6,6),mat.white,-1.6,1.3,0); add(rack,new THREE.CylinderGeometry(.06,.06,2.6,6),mat.white,1.6,1.3,0);
   add(rack,new THREE.CylinderGeometry(.05,.05,3.3,6),mat.white,0,2.55,0,0,0,Math.PI/2);
   [[C.maroon,-1.1],[C.mustard,-.4],[C.teal,.3],[C.navy,1]].forEach(([m,x])=>{ add(rack,new THREE.BoxGeometry(.6,1.3,.08),m,x,1.8,0); add(rack,new THREE.TorusGeometry(.12,.02,4,8,Math.PI),mat.white,x,2.5,0); });
-  const st=new THREE.Group(); st.position.set(-4.2,1.2,1.2); st.rotation.y=.6; g.add(st);
+  const st=new THREE.Group(); st.position.set(-4.2,groundAt(g,-4.2,1.2)-.1,1.2); st.rotation.y=.6; g.add(st);
   add(st,new THREE.BoxGeometry(3.2,1.2,1.8),mat.wood,0,.6,0);
   [C.maroon,mat.white,C.mustard,mat.white].forEach((m,i)=>add(st,new THREE.BoxGeometry(.8,.12,2.4),m,-1.2+i*.8,2.7,0,.25,0,0));
   [-1.5,1.5].forEach(x=>add(st,new THREE.CylinderGeometry(.08,.08,2.7,6),mat.woodDark,x,1.35,.9));
@@ -1593,7 +1626,7 @@ function signboard(key,g,r,dir){
 { const {g,r,dir}=baseIsland('voyage'); signboard('voyage',g,r,dir);
   const box=new THREE.BoxGeometry(4.2,1.7,1.8); const ms=[C.orange,C.navy,C.teal,C.maroon,C.mustard,C.grey];
   let n=0; for(let lx=0;lx<2;lx++) for(let lz=0;lz<3;lz++){ const h=1+((lx*3+lz)%3); for(let y=0;y<h;y++){ add(g,box,ms[(n++)%ms.length],-3+lx*4.4,1.2+.85+y*1.72,-3+lz*1.95); } }
-  const cr=new THREE.Group(); cr.position.set(5,1.2,2); g.add(cr);
+  const cr=new THREE.Group(); cr.position.set(5,groundAt(g,5,2)-.1,2); g.add(cr);
   add(cr,new THREE.BoxGeometry(.5,9,.5),C.mustard,0,4.5,0);
   add(cr,new THREE.BoxGeometry(9,.45,.45),C.mustard,-2.5,9,0);
   add(cr,new THREE.CylinderGeometry(.04,.04,4,4),mat.rockDark,-6,7,0);
@@ -1606,7 +1639,7 @@ function signboard(key,g,r,dir){
 let windmill;
 { const {g,r,dir}=baseIsland('erasmus'); signboard('erasmus',g,r,dir);
   hut(g,-2,-3,.8,1.2,mat.roof); hut(g,3,-5,-.3,.85,mat.roof);
-  const wm=new THREE.Group(); wm.position.set(-4.5,1.2,2.5); g.add(wm);
+  const wm=new THREE.Group(); wm.position.set(-4.5,groundAt(g,-4.5,2.5)-.1,2.5); g.add(wm);
   add(wm,new THREE.CylinderGeometry(1,1.3,4.6,12),mat.white,0,2.3,0);
   add(wm,new THREE.ConeGeometry(1.25,1.4,12),dark,0,5.3,0);
   windmill=new THREE.Group(); windmill.position.set(0,4.7,1.3); wm.add(windmill);
@@ -1620,23 +1653,23 @@ let windmill;
 // Press & Media · radio, writing, podcasts: radio mast, studio, giant microphone, ON AIR board
 { const {g,r,dir}=baseIsland('press'); signboard('press',g,r,dir);
   hut(g,1,-2,-.6,1,C.navy);
-  const mast=new THREE.Group(); mast.position.set(-3.5,1.2,2); g.add(mast);
+  const mast=new THREE.Group(); mast.position.set(-3.5,groundAt(g,-3.5,2)-.1,2); g.add(mast);
   for(let i=0;i<6;i++){ add(mast,new THREE.CylinderGeometry(.12+.02*(5-i),.14+.02*(5-i),2,4),i%2?mat.red:mat.white,0,1+i*2,0); }
   const blink=add(mast,new THREE.SphereGeometry(.3,8,6),mat.red_light.clone(),0,12.3,0); blink.userData.blink=true;
-  const mic=new THREE.Group(); mic.position.set(3.5,1.2,2.5); g.add(mic);
+  const mic=new THREE.Group(); mic.position.set(3.5,groundAt(g,3.5,2.5)-.1,2.5); g.add(mic);
   add(mic,new THREE.CylinderGeometry(.8,.9,.25,16),dark,0,.12,0);
   add(mic,new THREE.CylinderGeometry(.09,.09,2.6,8),M(0x9aa3ab,{metalness:.7,roughness:.3}),0,1.4,0);
   add(mic,new THREE.TorusGeometry(.65,.07,6,16,Math.PI),M(0x9aa3ab,{metalness:.7,roughness:.3}),0,2.9,0,Math.PI/2*0,0,Math.PI);
   add(mic,new THREE.CapsuleGeometry(.48,.7,6,14),M(0x2b2f36,{metalness:.5,roughness:.4}),0,3.3,0);
   const onair=canvasTex(512,170,(c,w,h)=>{ c.fillStyle='#111'; c.fillRect(0,0,w,h); c.fillStyle='#ff3b2f'; c.shadowColor='#ff3b2f'; c.shadowBlur=24; c.font='bold 96px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('ON AIR',w/2,h/2+4); });
-  const bb=new THREE.Group(); bb.position.set(-1,1.2,4.6); bb.rotation.y=Math.atan2(dir.x,dir.z); g.add(bb);
+  const bb=new THREE.Group(); bb.position.set(-1,groundAt(g,-1,4.6)-.1,4.6); bb.rotation.y=Math.atan2(dir.x,dir.z); g.add(bb);
   add(bb,new THREE.PlaneGeometry(3.6,1.2),new THREE.MeshStandardMaterial({map:onair,emissive:0xffffff,emissiveMap:onair,emissiveIntensity:.9,side:THREE.DoubleSide}),0,3,0);
   add(bb,new THREE.BoxGeometry(.15,2.6,.15),dark,-1.4,1.3,-.05); add(bb,new THREE.BoxGeometry(.15,2.6,.15),dark,1.4,1.3,-.05);
 }
 // Lighthouse
 const beamPivot=new THREE.Group(); let beamMats=[];
 { const {g,r,dir}=baseIsland('contact'); signboard('contact',g,r,dir);
-  const lh=new THREE.Group(); lh.position.set(0,1.2,-1); g.add(lh);
+  const lh=new THREE.Group(); lh.position.set(0,groundAt(g,0,-1)-.1,-1); g.add(lh);
   for(let i=0;i<6;i++){ const r0=2.1-i*.22, r1=2.1-(i+1)*.22; add(lh,new THREE.CylinderGeometry(r1,r0,2.6,16),i%2?mat.red:mat.white,0,1.3+i*2.6,0); }
   const topY=6*2.6;
   add(lh,new THREE.CylinderGeometry(1.5,1.5,.3,16),mat.rockDark,0,topY+.15,0);
@@ -1654,7 +1687,7 @@ const beamPivot=new THREE.Group(); let beamMats=[];
   const glowTex=canvasTex(128,128,(c,w,h)=>{ const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,240,200,1)'); gr.addColorStop(.25,'rgba(255,210,120,.6)'); gr.addColorStop(1,'rgba(255,200,100,0)'); c.fillStyle=gr; c.fillRect(0,0,w,h); });
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));
   halo.scale.set(7,7,1); halo.position.set(0,topY+1.1,0); lh.add(halo); g.userData.halo=halo;
-  const mb=new THREE.Group(); mb.position.set(3.6,1.2,2.8); g.add(mb);
+  const mb=new THREE.Group(); mb.position.set(3.6,groundAt(g,3.6,2.8)-.1,2.8); g.add(mb);
   add(mb,new THREE.BoxGeometry(.15,1.4,.15),mat.woodDark,0,.7,0); add(mb,new THREE.BoxGeometry(.6,.5,.9),mat.red,0,1.55,0);
 }
 // distant buoys
@@ -1838,7 +1871,7 @@ function planRoute(ax,az,bx,bz){
 const keys={};
 function depart(go){
   const wasDocked=!!nav.docked;
-  const leave=()=>{ nav.docked=null; if(wasDocked) nav.backT=.75; go(); };
+  const leave=()=>{ nav.backFrom=nav.docked; nav.docked=null; if(wasDocked) nav.backT=3; go(); };
   if(P.mode==='aboard') leave();
   else { nav.pending=leave; startBack(); }
 }
@@ -1852,8 +1885,9 @@ function sailTo(key){
     // skip the line-up point when the ship is already out in front of this pier
     const vx=ship.position.x-I.dock.x, vz=ship.position.z-I.dock.z;
     const along=vx*I.dir.x+vz*I.dir.z, across=Math.abs(vx*I.side.x+vz*I.side.z);
-    if(along>8 && across<along*.8){ nav.stage='final'; nav.path=null; nav.target=I.dock.clone(); }
-    else { nav.stage='approach'; nav.path=planRoute(ship.position.x,ship.position.z,I.approach.x,I.approach.z); nav.target=nav.path[0]; }
+    const clearRun=segClear(ship.position.x,ship.position.z,I.dock.x,I.dock.z,islandDisks().filter((o,i)=>ORDER[i]!==key)) && !(nav.backFrom && nav.backFrom!==key);
+    if(along>8 && across<along*.8 && clearRun){ nav.stage='final'; nav.path=null; nav.target=I.dock.clone(); }
+    else { nav.stage='approach'; nav.path=planRoute(ship.position.x,ship.position.z,I.leadIn.x,I.leadIn.z); if(Math.hypot(ship.position.x-I.approach.x,ship.position.z-I.approach.z)<Math.hypot(ship.position.x-I.leadIn.x,ship.position.z-I.leadIn.z)) nav.path=planRoute(ship.position.x,ship.position.z,I.approach.x,I.approach.z); else nav.path.push(I.approach.clone()); nav.target=nav.path[0]; }
   });
 }
 window.__sailTo=sailTo; window.__pt=(x,z)=>sailToPoint(x,z); window.__nav=()=>({t:!!nav.target,v:+nav.speed.toFixed(2),h:+nav.heading.toFixed(2),x:+ship.position.x.toFixed(1),z:+ship.position.z.toFixed(1)});
@@ -1946,6 +1980,7 @@ const fwd=new THREE.Vector3(), camPos=new THREE.Vector3(), camLook=new THREE.Vec
 camPos.set(0,30,80);
 function step(){
   let dt=Math.min(clock.getDelta(), R.active?.1:.05); if(R.paused) dt=0; time+=dt;
+  if(foams.length) updateFoam(time);
   night+= (nightTarget-night)*Math.min(1,dt*1.6); applyPalette(night);
 
   /* ship steering */
@@ -1969,8 +2004,11 @@ function step(){
     let diff=want-nav.heading; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
     desiredTurn=Math.max(-1,Math.min(1,diff*1.6));
     const slow = nav.stage==='final' ? Math.min(1, .42 + Math.max(0, dist-12)/24) : 1;
-    throttle=Math.min(slow,dist/(nav.stage==='final'?7:18))*(1-Math.min(.85,Math.abs(diff)/1.4));
-    if(nav.backT>0){ nav.backT-=dt; throttle=-.55; }
+    throttle=Math.min(slow,dist/(nav.stage==='final'?7:18))*(1-Math.min(.9,Math.abs(diff)/1.2));
+    if(nav.path && nav.path.length>1){ const a=nav.path[0], b=nav.path[1], d0=Math.hypot(a.x-ship.position.x,a.z-ship.position.z);
+      let turn=Math.atan2(b.x-a.x,b.z-a.z)-Math.atan2(a.x-ship.position.x,a.z-ship.position.z); turn=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));
+      if(d0<30) throttle*=1-Math.min(.55,turn/2.4)*(1-d0/30); }
+    if(nav.backT>0){ nav.backT-=dt; throttle=-.55; desiredTurn=0; const B=nav.backFrom&&ISLANDS[nav.backFrom]; if(!B || Math.hypot(ship.position.x-B.pos[0],ship.position.z-B.pos[1])>B.r*1.25+11) nav.backT=0; }
     if(!nav.dest){ // free sailing: stop near the spot, or if it is no longer getting closer (it would only circle)
       if(dist<nav.best-0.5){ nav.best=dist; nav.stuckT=0; } else nav.stuckT=(nav.stuckT||0)+dt;
       if(dist<7 || nav.stuckT>2.5 || (dist<16 && Math.abs(diff)>1.7)){ nav.target=null; throttle=0; }
