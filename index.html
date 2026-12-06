@@ -2164,6 +2164,7 @@ function step(){
     if(!dragging) camYaw*=Math.pow(.6,dt);
   }
   zoomBoost=Math.max(0,zoomBoost-dt);
+  if(!R.active && camera.fov!==52){ camera.fov += (52-camera.fov)*Math.min(1,dt*4); if(Math.abs(camera.fov-52)<.05) camera.fov=52; camera.updateProjectionMatrix(); }
   // safety net: if any number ever goes bad, recover in one frame instead of showing a black screen
   if(!Number.isFinite(ship.position.x+ship.position.z+nav.heading+nav.speed)){ if(!Number.isFinite(nav.heading)) nav.heading=Math.PI; if(!Number.isFinite(nav.speed)) nav.speed=0; if(!Number.isFinite(ship.position.x+ship.position.z)) ship.position.set(0,0,R.active?RACE.START:60); }
   if(!Number.isFinite(camPos.x+camPos.y+camPos.z+camLook.x+camLook.y+camLook.z)){ camPos.set(ship.position.x,30,ship.position.z+40); camLook.set(ship.position.x,3,ship.position.z); }
@@ -2351,13 +2352,15 @@ function warmRace(){
   }catch(e){ renderer.setRenderTarget(null); } }, 60);
 }
 function exitGame(){
-  camera.fov=52; camera.updateProjectionMatrix(); ringMarks.forEach(e=>e.style.display='none');
+  ringMarks.forEach(e=>e.style.display='none');   // field of view eases back in the loop, no jump
   Net.close(); clearGhosts();
   R.active = false; R.phase = 'idle'; R.mode = null; R.paused = false;
   document.body.classList.remove('race-on'); if(raceWorld) raceWorld.visible = false;
   gEl.hidden = true; screens.forEach(s => G(s).hidden = true); G('gHud').hidden = true;
   mat.sail.color.set(0xf3eadb);
   ship.position.set(0,0,34); nav.heading = Math.PI; nav.speed = 0;
+  { const yaw=nav.heading+Math.PI+camYaw, pit=camPitch+.18, d=camDist*zoom*(innerWidth<640?1.25:1)*1.8;   // start wide above the boat at home, then glide in: no flight across the sea
+    camPos.set(Math.sin(yaw)*Math.cos(pit)*d, 3+Math.sin(pit)*d, 34+Math.cos(yaw)*Math.cos(pit)*d); camLook.set(0,3.5,34); }
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
 }
 function openGameMenu(){ enterGame(); placeAtStart(0,1); R.phase='idle'; show('gMenu'); }
