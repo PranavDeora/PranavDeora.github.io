@@ -2294,7 +2294,7 @@ function ghostPos(d){ const g = ghosts.get(d.from); if(!g) return; const now=per
   g.tx=+d.x||0; g.tz=+d.z||0; g.th=th; g.v=+d.v||0; g.t0=now; }
 function clearGhosts(){ ghosts.forEach(g => { scene.remove(g.obj); g.tag.remove(); }); ghosts.clear(); }
 function updateGhosts(dt){
-  const k = Math.min(1, dt*6),   // gentle correction: smoother than before, and prediction keeps it near real time w = innerWidth, h = innerHeight;
+  const k = Math.min(1, dt*6), w = innerWidth, h = innerHeight;   // gentle correction: smoother than before, and prediction keeps it near real time
   ghosts.forEach(g => {
     // predict where the boat is now from its last position, heading and speed (hides network delay)
     // ...plus the time the message spent on the network, and keep the boat moving between messages so smoothing adds no delay
