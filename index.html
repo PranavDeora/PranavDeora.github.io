@@ -1588,7 +1588,7 @@ function signboard(key,g,r,dir){
 { const {g,r,dir}=baseIsland('about'); signboard('about',g,r,dir);
   hut(g,-3,-3,.4,1.25); palm(g,5,-5,7,.3,1); palm(g,-7,3,6,.35,2.5);
   const cap=new THREE.Group(); cap.position.set(2.5,groundAt(g,2.5,2.2)-.1,2.2); g.add(cap);
-  [[M(0x5a3620),2.2,.42,0],[M(0xb08355),2,.4,.25],[M(0x7a2328),1.8,.38,-.2]].forEach(([m,w,h,ry],i)=>{ const y=.21+i*.41; add(cap,new THREE.BoxGeometry(w,h,w*.72),m,0,y,0,0,ry,0); add(cap,new THREE.BoxGeometry(w*.96,h*.8,w*.7),M(0xf3ead6),.03,y,0,0,ry,0); add(cap,new THREE.BoxGeometry(.08,h*.5,w*.74),gold,-w/2-.01,y,0,0,ry,0); });
+  [[M(0x2f5f96),2.2,.42,0],[M(0x2f8f83),2,.4,.25],[M(0xe2cfa4),1.8,.38,-.2]].forEach(([m,w,h,ry],i)=>{ const y=.21+i*.41; add(cap,new THREE.BoxGeometry(w,h,w*.72),m,0,y,0,0,ry,0); add(cap,new THREE.BoxGeometry(w*.96,h*.8,w*.7),M(0xf3ead6),.03,y,0,0,ry,0); add(cap,new THREE.BoxGeometry(.08,h*.5,w*.74),gold,-w/2-.01,y,0,0,ry,0); });
   const cy=1.25; add(cap,new THREE.CylinderGeometry(.62,.7,.55,16),dark,0,cy+.27,0);
   add(cap,new THREE.BoxGeometry(2.2,.12,2.2),dark,0,cy+.6,0,0,Math.PI/4,0);
   add(cap,new THREE.SphereGeometry(.12,8,6),gold,0,cy+.7,0);
@@ -1616,7 +1616,8 @@ function signboard(key,g,r,dir){
   add(ph,new THREE.PlaneGeometry(2.6,5.1),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.35,roughness:.5}),0,3.4,.215);
   const rack=new THREE.Group(); rack.position.set(4,groundAt(g,4,1.5)-.1,1.5); rack.rotation.y=-.6; g.add(rack);
   const rail=M(0x3a3f45,{metalness:.3,roughness:.4});
-  for(const x of [-1.7,1.7]){ add(rack,new THREE.CylinderGeometry(.05,.05,2.7,6),rail,x,1.45,0); add(rack,new THREE.BoxGeometry(.08,.06,.9),rail,x,.08,0); }
+  for(const x of [-1.7,1.7]){ const gy=groundAt(g,4+x*Math.cos(.6),1.5+x*Math.sin(.6))-rack.position.y-.06, h=2.8-gy;   // each leg reaches the ground on the slope
+    add(rack,new THREE.CylinderGeometry(.05,.05,h,6),rail,x,gy+h/2,0); add(rack,new THREE.BoxGeometry(.08,.06,.9),rail,x,gy+.03,0); }
   add(rack,new THREE.CylinderGeometry(.045,.045,3.5,6),rail,0,2.75,0,0,0,Math.PI/2);
   const shirt=(m,x,ry)=>{ const h=new THREE.Group(); h.position.set(x,2.75,0); h.rotation.y=ry; rack.add(h);
     add(h,new THREE.TorusGeometry(.09,.015,4,8,Math.PI*1.4),rail,0,-.02,0);
@@ -1732,20 +1733,6 @@ const beamPivot=new THREE.Group(); let beamMats=[];
   add(mb,new THREE.BoxGeometry(.42,.06,.05),pblk,0,1.42,.37);
   add(mb,new THREE.BoxGeometry(.3,.22,.03),M(0xf3ead6),0,1.1,.38);
 }
-// distant buoys
-const buoys=[];
-[[20,10],[-25,-50],[30,-65],[-45,-140],[50,-150]].forEach(([x,z],i)=>{
-  const b=new THREE.Group(); b.position.set(x,0,z); scene.add(b);
-  const col=i%2?mat.red:M(0x2e8b57), wht=mat.white, frame=M(0x2b2f36);
-  add(b,new THREE.CylinderGeometry(1.05,1.15,.55,12),col,0,.15,0);                      // float
-  add(b,new THREE.CylinderGeometry(.5,.62,.7,10),col,0,.75,0); add(b,new THREE.CylinderGeometry(.5,.5,.28,10),wht,0,1.23,0); add(b,new THREE.CylinderGeometry(.42,.5,.5,10),col,0,1.6,0); // striped body
-  for(let k=0;k<3;k++){ const a=k/3*Math.PI*2; add(b,new THREE.CylinderGeometry(.035,.035,1.1,4),frame,Math.cos(a)*.3,2.35,Math.sin(a)*.3); }  // small frame on top
-  add(b,new THREE.CylinderGeometry(.36,.36,.06,10),frame,0,2.9,0);
-  if(i%2) add(b,new THREE.CylinderGeometry(.22,.22,.45,10),col,0,3.15,0); else add(b,new THREE.ConeGeometry(.28,.5,10),col,0,3.18,0);   // top mark
-  const l=add(b,new THREE.SphereGeometry(.16,8,6),(i%2?mat.red_light:mat.red_light).clone(),0,3.55,0); if(!(i%2)) l.material.color.set(0x5cff8a), l.material.emissive&&l.material.emissive.set(0x2bdc5a); l.userData.blink=true; l.userData.phase=i;
-  buoys.push(b);
-});
-
 /* ---------- ship ---------- */
 const ship=new THREE.Group(); scene.add(ship);
 const shipBody=new THREE.Group(); ship.add(shipBody);
@@ -2111,7 +2098,6 @@ function step(){
   waterU.uTime.value=time; skyU.uTime.value=time;
   beamPivot.rotation.y += dt*(reduceMotion?.25:.7);
   if(windmill) windmill.rotation.z -= dt*(reduceMotion?.2:.6);
-  for(const b of buoys){ b.position.y=waveH(b.position.x,b.position.z,time)*.9; b.rotation.z=Math.sin(time*1.3+b.position.x)*.12; }
   scene.traverse(o=>{
     if(o.userData.blink){ o.material.emissiveIntensity = (Math.sin(time*3+(o.userData.phase||0))>0.6?3:.2); }
     if(o.userData.flicker){ o.scale.y=.85+Math.sin(time*13)*.1+Math.sin(time*7.3)*.08; }
