@@ -563,6 +563,7 @@ body.race-on .topbar,body.race-on #labels,body.race-on .controls,body.race-on .h
 .g-top{position:absolute;top:14px;left:14px;display:flex;gap:8px;pointer-events:auto}
 @media (max-width:640px){.g-top{flex-wrap:wrap;width:92px}}
 .g-pill:disabled{opacity:.35;cursor:default}
+#panelBody>.sec>*:nth-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 320px}   /* lay out only what is on screen, so docking never stutters */
 .g-pill{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(6,18,31,.78);color:#fff;font-weight:600;font-size:.88rem;cursor:pointer}
 .g-pill:hover{border-color:#ffd45e}
 .g-ico{width:1.05em;height:1.05em;fill:currentColor;vertical-align:-.17em}
@@ -1188,6 +1189,12 @@ function closePanel(){
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
 }
 $('#panelClose').addEventListener('click', closePanel);
+// warm-up: lay out each island's text once while the front screen is up, so the first docking has nothing heavy left to do
+{ const keys=['about','shazlo','voyage','erasmus','press','contact'], idle=window.requestIdleCallback||(f=>setTimeout(f,200));
+  const warm=()=>{ if(!keys.length) return; if(panel.classList.contains('open')) return; const k=keys.shift(), src=$('#t-'+k);
+    if(src){ const sec=src.cloneNode(true); sec.removeAttribute('id'); panelBody.appendChild(sec); void panelBody.scrollHeight; panelBody.innerHTML=''; }
+    idle(warm,{timeout:1500}); };
+  addEventListener('load',()=>setTimeout(()=>idle(warm,{timeout:1500}),1200)); }
 
 /* text version (same content as the islands) */
 const tlMain = $('#tlMain');
