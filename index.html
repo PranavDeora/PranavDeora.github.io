@@ -2288,15 +2288,21 @@ function makeGhost(id, name, color){
   const g = {obj, tag, name, color, x:0, z:RACE.START+8, h:Math.PI, tx:0, tz:RACE.START+8, th:Math.PI, seen:false};
   ghosts.set(id, g); return g;
 }
-function ghostPos(d){ const g = ghosts.get(d.from); if(!g) return; g.tx=+d.x||0; g.tz=+d.z||0; g.th=+d.h||0; g.v=+d.v||0; g.t0=performance.now(); }
+let netLag=.06;   // one-way delay estimate (s), measured from our own position echoes
+function ghostPos(d){ const g = ghosts.get(d.from); if(!g) return; const now=performance.now(), th=+d.h||0;
+  if(g.t0 && now-g.t0>20 && now-g.t0<400){ let dh=th-g.th; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); g.w=Math.max(-3.5,Math.min(3.5,(g.w||0)*.4+.6*dh/((now-g.t0)/1000))); } else g.w=0;   // turn rate, so curves are predicted too
+  g.tx=+d.x||0; g.tz=+d.z||0; g.th=th; g.v=+d.v||0; g.t0=now; }
 function clearGhosts(){ ghosts.forEach(g => { scene.remove(g.obj); g.tag.remove(); }); ghosts.clear(); }
 function updateGhosts(dt){
   const k = Math.min(1, dt*10), w = innerWidth, h = innerHeight;
   ghosts.forEach(g => {
     // predict where the boat is now from its last position, heading and speed (hides network delay)
-    const age = Math.min(.5, (performance.now()-(g.t0||0))/1000), px = g.tx + Math.sin(g.th)*(g.v||0)*age, pz = g.tz + Math.cos(g.th)*(g.v||0)*age;
+    // ...plus the time the message spent on the network, and keep the boat moving between messages so smoothing adds no delay
+    const age = Math.min(.6, (performance.now()-(g.t0||0))/1000 + netLag), w=g.w||0, ph=g.th + w*age, mh=g.th + w*age*.5;
+    const px = g.tx + Math.sin(mh)*(g.v||0)*age, pz = g.tz + Math.cos(mh)*(g.v||0)*age;
+    g.x += Math.sin(g.h)*(g.v||0)*dt; g.z += Math.cos(g.h)*(g.v||0)*dt;
     g.x += (px-g.x)*k; g.z += (pz-g.z)*k;
-    let d = g.th-g.h; d = Math.atan2(Math.sin(d),Math.cos(d)); g.h += d*k;
+    let d = ph-g.h; d = Math.atan2(Math.sin(d),Math.cos(d)); g.h += w*dt + d*k;
     g.obj.position.set(g.x, waveH(g.x,g.z,time)*.85-.35, g.z); g.obj.rotation.set(0,g.h,0);
     tmpV.set(g.x, 13, g.z).project(camera);
     if(tmpV.z>1 || Math.abs(tmpV.x)>1.1 || Math.abs(tmpV.y)>1.1){ g.tag.style.display='none'; }
@@ -2699,7 +2705,7 @@ const Net = {
       this.lobby();
     } else if(!p) return;
     else if(d.t==='bye'){ this.drop(id); }
-    else if(d.t==='pos'){ if(id==='host') return; p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; ghostPos(d); }
+    else if(d.t==='pos'){ if(id==='host'){ if(d.s){ const rtt=performance.now()-d.s; if(rtt>0&&rtt<1500) netLag=netLag*.8+.2*Math.min(.3,rtt/2000); } return; } p.x=+d.x||0; p.z=+d.z||0; p.h=+d.h||0; ghostPos(d); }
     else if(d.t==='fin' && p.inRace && p.fin==null){ p.fin = Math.max(1, +d.time||0); this.checkEnd(); }
   },
   lobby(){
@@ -2784,7 +2790,7 @@ const Net = {
     else if(d.t==='lobby'){ this.players = d.players; const me=d.players.find(p=>p.id===this.me); if(me) R.myColor = COLORS[me.color]; if(R.phase==='idle') renderLobby(d.players, false, this.code); }
     else if(d.t==='wait'){ show('gLobby'); G('gWait').hidden=false; G('gWaitTxt').textContent='A race is on. You will join the next one.'; G('gStart').hidden=true; }
     else if(d.t==='go'){ if(!d.roster.some(p=>p.id===this.me)) return; this.lastResults = null; this.beginLocal(d.lanes, d.n, d.roster); }
-    else if(d.t==='pos'){ if(d.from!==this.me) ghostPos(d); }
+    else if(d.t==='pos'){ if(d.from!==this.me) ghostPos(d); else if(d.s){ const rtt=performance.now()-d.s; if(rtt>0&&rtt<1500) netLag=netLag*.8+.2*Math.min(.3,rtt/2000); } }
     else if(d.t==='pp'){ if(d.s) renderStandings(d.s); }
     else if(d.t==='res'){ this.lastResults = d.list; if(R.phase==='done' || d.final){ R.phase='done'; renderResults(d.list, d.final); } }
     else if(d.t==='gone'){ const g = ghosts.get(d.id); if(g){ scene.remove(g.obj); g.tag.remove(); ghosts.delete(d.id); } }
@@ -2792,9 +2798,9 @@ const Net = {
   },
   tick(dt){
     if(R.mode!=='live' || !this.cli) return;
-    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .08;
+    this.sendT -= dt; if(this.sendT > 0) return; this.sendT = .05;   // 20 updates a second
     const p = ship.position, racing = R.phase==='ready' || R.phase==='go' || R.phase==='done';
-    if(racing && (this.isHost || this.welcomed)) this.pub('pos', {t:'pos', from:this.isHost?'host':this.me, x:+p.x.toFixed(1), z:+p.z.toFixed(1), h:+nav.heading.toFixed(2), v:+nav.speed.toFixed(1)});
+    if(racing && (this.isHost || this.welcomed)) this.pub('pos', {t:'pos', from:this.isHost?'host':this.me, x:+p.x.toFixed(1), z:+p.z.toFixed(1), h:+nav.heading.toFixed(2), v:+nav.speed.toFixed(1), s:Math.round(performance.now())});
     if(this.isHost){
       const h = this.players.find(q => q.id==='host'); if(h){ h.x=p.x; h.z=p.z; h.h=nav.heading; }
       // boats that went silent (closed the page, lost signal) leave the room
