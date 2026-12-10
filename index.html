@@ -206,7 +206,7 @@ html.boot .intro-card,html.boot #brand,html.boot #playBtn{opacity:0}
 .btn:hover{border-color:var(--beam)}
 .btn.primary{background:var(--beam);color:#1a1205;border-color:var(--beam)}
 .btn.primary:hover{background:#ffd88f}
-.intro-foot{font-family:var(--font-mono);font-size:.72rem;color:var(--mist)}
+.intro-foot{font-family:var(--font-mono);font-size:.72rem;color:#d6e4ee;text-shadow:0 1px 6px rgba(4,30,56,.7)}
 .intro-actions .btn{min-width:112px}
 .intro-actions .btn{flex:1 1 0;padding:14px 18px;font-size:1.02rem}
 .intro-actions .btn.primary{font-weight:600}
@@ -323,7 +323,7 @@ body.intro-on .controls,body.intro-on .hint,body.intro-on #nav,body.intro-on #me
 .tl-main .photo,.tl-main .gallery{max-width:560px}
 @media (max-width:640px){
   body.intro-on .controls,body.intro-on .hint{display:none}
-  #intro{place-items:end stretch;padding:0;background:linear-gradient(to top,rgba(6,18,31,.88) 0%,rgba(6,18,31,.55) 45%,rgba(6,18,31,0) 75%)}
+  #intro{place-items:end stretch;padding:0;background:linear-gradient(to top,rgba(4,38,70,.8) 0%,rgba(4,38,70,.42) 40%,rgba(4,38,70,0) 66%)}
   .intro-card{padding:0 20px calc(28px + env(safe-area-inset-bottom));gap:14px}
   .intro-card h1{font-size:2.5rem}
   .intro-card p{font-size:1rem;line-height:1.5}
@@ -1367,7 +1367,7 @@ scene.fog = new THREE.Fog(0x0b1a2b, 150, 620);
 
 /* day / night palettes */
 const PAL = {
-  day:   {zenith:0x1c78d4, horizon:0xa8dcf3, fog:0xb6e2f5, deep:0x0a5f96, shallow:0x1fb0c6, sun:0xfff0cf, sunInt:1.15, hemiSky:0xe6f4ff, hemiGround:0x3f6a3a, hemiInt:1.15, dirInt:2.7, exposure:1.05},
+  day:   {zenith:0x0f86f0, horizon:0x8fd4ff, fog:0xa6dcfa, deep:0x0a7cc0, shallow:0x2ed2e0, sun:0xfff0cf, sunInt:1.15, hemiSky:0xe6f4ff, hemiGround:0x3f6a3a, hemiInt:1.15, dirInt:2.7, exposure:1.16},
   night: {zenith:0x10284a, horizon:0x41709a, fog:0x284767, deep:0x0c2c4a, shallow:0x1f557a, sun:0xe2ecff, sunInt:0.95, hemiSky:0x86a6d2, hemiGround:0x1d2a3a, hemiInt:1.05, dirInt:1.35, exposure:1.15},  // moonlit blue, bright enough to read the islands
 };
 const cA=new THREE.Color(), cB=new THREE.Color();
